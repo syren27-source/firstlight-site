@@ -5,7 +5,7 @@ html[data-lang=en] [data-l=ar],html[data-lang=ar] [data-l=en]{display:none}
 html[data-lang=ar]{direction:rtl}html[data-lang=ar] body{font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,serif}
 a{color:inherit}.w{max-width:1240px;margin:0 auto;padding:0 32px}
 .band{background:var(--bg3);color:var(--mut);font:12.5px/1.4 system-ui,sans-serif;padding:9px 0;text-align:center;letter-spacing:.02em}.band a{color:var(--acc)}
-header{position:sticky;top:0;z-index:5;background:rgba(26,18,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:#1A120E;border-bottom:1px solid var(--line)}
 header .w{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
 .logo{font-size:28px;letter-spacing:.42em;text-decoration:none;font-weight:400;color:var(--ink)}
 nav{display:flex;gap:30px;font:13px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;flex-wrap:wrap;align-items:center}nav a{text-decoration:none;padding:6px 0;border-bottom:1px solid transparent;transition:border-color .6s var(--ease),color .6s}nav a:hover,nav a[aria-current]{border-color:var(--acc);color:var(--acc)}

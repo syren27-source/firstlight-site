@@ -22,7 +22,7 @@ h3{ font-size:1.35rem; line-height:1.25; }
 .eyebrow::before{ content:""; width:36px; height:1px; background:var(--c-150); }
 .lede{ font-size:1.12rem; line-height:1.65; max-width:56ch; color:var(--dim); }
 /* header */
-.site-header{ background:rgba(26,18,14,.94); border-bottom:1px solid var(--rule); padding-block:18px; backdrop-filter:none; }
+.site-header{ background:#1A120E; border-bottom:1px solid var(--rule); padding-block:18px; backdrop-filter:none; }
 .brand{ font-size:.95rem; letter-spacing:.3em; } .brand svg{ width:18px; height:18px; }
 .nav{ gap:30px; } .nav a{ font-size:14px; letter-spacing:.01em; }
 .nav a[aria-current="page"]{ box-shadow:0 1px 0 var(--c-150); padding-bottom:3px; }
