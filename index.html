@@ -9,12 +9,8 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="v2.css">
-<link rel="stylesheet" href="v3.css">
-<link rel="stylesheet" href="v4.css">
-<link rel="stylesheet" href="v5.css">
 <script src="work-i18n.js"></script>
 <script src="motion.js" defer></script>
-<script src="v3.js" defer></script>
 </head>
 <body>
 <a class="skip" href="contact.html" data-i18n="skip">Skip to the contact form</a>
@@ -45,58 +41,26 @@
 </header>
 
 <main>
-  <section class="stage" id="top" aria-label="FIRSTLIGHT">
-    <div class="rig" aria-hidden="true">
-      <div class="platform-glow"></div><div class="platform"></div><div class="platform inner"></div>
-      <div class="laptop"><div class="drift"><div class="tilt">
-        <div class="lid"><div class="screen">
-          <div class="page">
-            <div class="chrome"><i></i><i></i><i></i><b id="url-pill">firstlight / our work</b></div>
-            <div class="plates">
-              <div class="plate on" data-cap="Our work · the studio's own pages" data-url="firstlight / our work"><iframe class="live" src="work.html" title="" tabindex="-1" scrolling="no" aria-hidden="true"></iframe></div>
-              <div class="plate" data-cap="Services · what we build" data-url="firstlight / services"><iframe class="live" src="services.html" title="" tabindex="-1" scrolling="no" aria-hidden="true" loading="lazy"></iframe></div>
-              <div class="plate" data-cap="Process · how a project runs" data-url="firstlight / process"><iframe class="live" src="process.html" title="" tabindex="-1" scrolling="no" aria-hidden="true" loading="lazy"></iframe></div>
-            </div>
-            <div class="scan"></div>
-            <svg class="cursor" viewBox="0 0 24 24" width="22" height="22"><path d="M4 2l15 9-7 1.5L8.5 20z" fill="#351016" stroke="#FFE5DE" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          </div>
-          <div class="glow"></div>
-        </div></div>
-        <div class="base"></div>
-      </div></div></div>
+  <section class="hero wrap" id="top">
+    <div>
+      <p class="eyebrow" data-i18n="hero.eyebrow">A new vision</p>
+      <h1 data-i18n="hero.h1">Begins.</h1>
+      <p class="sub" data-i18n="hero.sub">Digital experiences, thoughtfully made.</p>
+      <p class="lede" data-i18n="hero.lede">We design and build websites and commerce experiences shaped around each business and its goals, with AI agents working under full human supervision.</p>
+      <div class="row"><a class="cta" href="#services" data-i18n="hero.cta">Explore services</a>
+      <a class="cta secondary" href="#contact" data-i18n="hero.cta2">Discuss a project</a></div>
     </div>
-    <div class="sweep" aria-hidden="true"></div>
-    <div class="wrap stage-copy">
-      <div class="inner">
-        <p class="eyebrow" data-i18n="hero.eyebrow">Digital creative studio</p>
-        <h1 data-i18n="hero.h1">Quiet work, made to last.</h1>
-        <p class="sub" data-i18n="hero.sub">Websites and online stores, built around the product.</p>
-        <div class="row"><a class="cta" href="work.html" data-i18n="hero.cta">See our work</a>
-        <a class="cta secondary" href="contact.html" data-i18n="hero.cta2">Discuss a project</a></div>
-      </div>
-    </div>
-    <div class="stage-meta"><div class="wrap">
-      <p class="cap"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 1.4c.75 5.1 3.5 7.85 8.6 8.6-5.1.75-7.85 3.5-8.6 8.6-.75-5.1-3.5-7.85-8.6-8.6 5.1-.75 7.85-3.5 8.6-8.6z" fill="currentColor"/></svg><span id="stage-cap">Sahra · online store</span></p>
-      <div class="ticks" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-    </div></div>
+    <figure class="hero-photo">
+      <img src="img/sahra-bag.jpg" alt="A structured cognac leather bag on a pedestal in warm studio light" width="600" height="848" fetchpriority="high" style="object-position:50% 60%">
+      <figcaption><span data-i18n="hero.cap">Concept · Sahra, modest fashion store</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 1.4c.75 5.1 3.5 7.85 8.6 8.6-5.1.75-7.85 3.5-8.6 8.6-.75-5.1-3.5-7.85-8.6-8.6 5.1-.75 7.85-3.5 8.6-8.6z" fill="currentColor"/></svg></figcaption>
+    </figure>
   </section>
-
-  <section class="wrap hero-lede"><p class="lede" data-i18n="hero.lede">We design and build websites and commerce experiences shaped around each business and its goals, with AI agents working under full human supervision.</p></section>
 
   <section class="wrap" aria-labelledby="intro-h">
     <div class="strip">
       <h2 id="intro-h" data-i18n="intro.h2">What we do</h2>
       <p class="strip-line"><span data-i18n="s1.h3">Website Design &amp; Development</span><span class="sep">·</span><span data-i18n="s3.h3">Website Enhancement</span><span class="sep">·</span><span data-i18n="s2.h3">E-commerce Solutions</span></p>
     </div>
-  </section>
-
-  <section class="wrap reel" aria-labelledby="reel-h">
-    <div class="reel-head"><h2 id="reel-h" data-i18n="w.eyebrow">Our Work</h2><a href="work.html" data-i18n="w.all">All work</a></div>
-    <ul class="reel-row" role="list">
-      <li><a href="work-sahra.html"><div class="tile"><img src="img/sahra-bag-card.jpg" alt="A cognac leather bag with a crocodile grain, lit on a pedestal" loading="lazy" width="1100" height="733"></div><h3>Sahra</h3><p data-i18n="c.sahra.kind">Online store</p></a></li>
-      <li><a href="work-dune.html"><div class="tile"><img src="img/dune-2.jpg" alt="A guest room in clay tones with a woven rattan headboard" loading="lazy" width="1000" height="1250"></div><h3>Dune House</h3><p data-i18n="c.dune.kind">Booking site</p></a></li>
-      <li><a href="work-mirsa.html"><div class="tile"><img src="img/mirsa-3.jpg" alt="A marble kitchen island in a dark walnut room" loading="lazy" width="1000" height="1250"></div><h3>Mirsa</h3><p data-i18n="c.mirsa.kind">Property showcase</p></a></li>
-    </ul>
   </section>
 
   <section id="why" class="wrap" aria-labelledby="why-h">

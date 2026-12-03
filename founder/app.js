@@ -425,23 +425,85 @@ async function vTeam(main) {
 async function vAgentDetail(main, id) {
   const d = t().agent;
   const back = `<a class="back" href="#/team">${icon("team")}<span>${esc(d.back)}</span></a>`;
-  const [ar, pr] = await Promise.all([load(() => api.agents()), load(() => api.projects())]);
+  const [ar, pr, xr] = await Promise.all([load(() => api.agents()), load(() => api.projects()), load(() => api.agentActivity(id))]);
   if (ar.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", ar.error))); return; }
   const agent = (ar.data.agents ?? []).find((a) => a.id === id);
   if (!agent) { main.innerHTML = back; main.appendChild(el(stateBox("info", t().state.empty))); return; }
   const perms = (ar.data.permissions ?? []).filter((p) => p.agentId === id);
   const acts = (ar.data.activations ?? []).filter((a) => a.agentId === id);
-  const projName = {}; for (const p of pr.data?.projects ?? []) projName[p.id] = p.name;
+  const projects = pr.data?.projects ?? [];
+  const projName = {}; for (const p of projects) projName[p.id] = p.name;
+  const running = acts.some((a) => a.isActive);
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(agent.name)}</h1><p class="sub">${esc(agent.stableKey)} · ${esc(d.version)} ${agent.version}</p></div>
+    <section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.controls)}</h2>${running ? pill("ok", d.stateRunning) : pill("info", d.statePaused)}</div>
+      <div class="row" style="gap:8px;margin-bottom:12px;">
+        ${running ? `<button id="ag-pause">${esc(d.pause)}</button>` : `<button class="primary" id="ag-resume">${esc(d.resume)}</button>`}
+        <span class="dimtext" id="ag-ctl-msg" role="status"></span>
+      </div>
+      <form id="ag-instruct">
+        <label class="mono" for="ag-proj">${esc(d.instructProject)}</label>
+        <select id="ag-proj" required>${projects.length === 0 ? `<option value="" disabled selected>${esc(t().state.empty)}</option>` : projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+        <label class="mono" for="ag-prompt" style="margin-top:8px;">${esc(d.instructPrompt)}</label>
+        <textarea id="ag-prompt" rows="3" maxlength="32000" required placeholder="${esc(d.instructPh)}"></textarea>
+        <div style="margin-top:8px;"><button class="primary" type="submit" ${projects.length === 0 ? "disabled" : ""}>${esc(d.run)}</button> <span class="dimtext" id="ag-run-msg" role="status"></span></div>
+      </form>
+    </section>
     <div class="grid col2">
       <section class="panel"><div class="panel-head"><h2>${esc(d.permissions)}</h2><span class="hint">${perms.length}</span></div>
         ${perms.length === 0 ? `<p class="empty">${esc(d.noPerms)}</p>` : `<ul class="list">${perms.map((p) => `<li><span class="grow mono">${esc(p.permissionKey)}</span></li>`).join("")}</ul>`}</section>
       <section class="panel"><div class="panel-head"><h2>${esc(d.activations)}</h2></div>
         <div class="row spread" style="margin-bottom:10px;">${agentPill(agent.status)}<span class="mono">${esc(d.model)}: ${esc(agent.modelProfile ?? "-")}</span></div>
-        ${acts.length === 0 ? `<p class="empty">${esc(d.noActs)}</p>` : `<ul class="list">${acts.map((a) => `<li><span class="grow">${esc(projName[a.projectId] ?? a.projectId)}</span>${a.isActive ? pill("ok", t().pstatus.ACTIVE) : pill("info", t().pstatus.ON_HOLD)}</li>`).join("")}</ul>`}</section>
+        ${acts.length === 0 ? `<p class="empty">${esc(d.noActs)}</p>` : `<ul class="list">${acts.map((a) => `<li><span class="grow">${esc(projName[a.projectId] ?? d.tenantWide)}</span>${a.isActive ? pill("ok", t().pstatus.ACTIVE) : pill("info", t().pstatus.ON_HOLD)}</li>`).join("")}</ul>`}</section>
     </div>
+    <section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(d.activity)}</h2></div><div id="ag-feed"></div></section>
     <div class="notice" role="status">${esc(d.gated)}</div>`;
+  const feed = main.querySelector("#ag-feed");
+  if (xr.error) feed.innerHTML = stateBox("error", xr.error);
+  else {
+    const execs = xr.data.executions ?? [];
+    const logs = xr.data.logs ?? [];
+    if (execs.length === 0 && logs.length === 0) feed.innerHTML = `<p class="empty">${esc(d.noActivity)}</p>`;
+    else {
+      const logList = logs.map((l) => `<li><span class="grow"><span class="mono">${esc(l.eventType)}</span> <span class="dimtext">${esc(projName[(execs.find((e) => e.id === l.executionId) ?? {}).projectId] ?? "")}</span></span><span class="mono">${fmtDate(l.createdAt)}</span></li>`).join("");
+      const execList = execs.map((e) => `<li><span class="grow"><span class="mono">${esc(projName[e.projectId] ?? e.projectId)}</span>${e.taskId ? ` <span class="dimtext mono">${esc(e.taskId)}</span>` : ""}</span>${jobPill(e.status)}<span class="mono">${fmtDate(e.startedAt ?? e.completedAt)}</span></li>`).join("");
+      feed.innerHTML = `${execs.length > 0 ? `<h3 class="mono">${esc(d.runs)}</h3><ul class="list">${execList}</ul>` : ""}${logs.length > 0 ? `<h3 class="mono" style="margin-top:10px;">${esc(d.events)}</h3><ul class="list">${logList}</ul>` : ""}`;
+    }
+  }
+  const ctlMsg = main.querySelector("#ag-ctl-msg");
+  main.querySelector("#ag-pause")?.addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    const r = await load(() => api.agentPause(id, "founder pause from app"));
+    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
+    else vAgentDetail(main, id);
+  });
+  main.querySelector("#ag-resume")?.addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    const r = await load(() => api.agentResume(id));
+    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
+    else vAgentDetail(main, id);
+  });
+  main.querySelector("#ag-instruct")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = main.querySelector("#ag-run-msg");
+    const btn = ev.target.querySelector("button[type=submit]");
+    btn.disabled = true;
+    msg.textContent = "";
+    try {
+      await api.agentRun({
+        agentId: id,
+        projectId: main.querySelector("#ag-proj").value,
+        taskClass: "founder_instruction",
+        prompt: main.querySelector("#ag-prompt").value,
+        idempotencyKey: crypto.randomUUID()
+      });
+      msg.textContent = d.runStarted;
+      setTimeout(() => vAgentDetail(main, id), 600);
+    } catch (e) {
+      msg.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff : (e instanceof ApiError ? e.message : t().state.error);
+      btn.disabled = false;
+    }
+  });
 }
 
 const JOB_STATUS = { QUEUE_ADMITTED: { ar: "في الطابور", en: "Queued" }, RUNNING: { ar: "شغال", en: "Running" }, SUCCEEDED: { ar: "خلص", en: "Done" }, FAILED: { ar: "فشل", en: "Failed" }, CANCELLED: { ar: "متلغي", en: "Cancelled" } };
