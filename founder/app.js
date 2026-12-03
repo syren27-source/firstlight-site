@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204c";
-import { createApi, ApiError } from "./api.js?v=20261204c";
-import { icon, star } from "./icons.js?v=20261204c";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204d";
+import { createApi, ApiError } from "./api.js?v=20261204d";
+import { icon, star } from "./icons.js?v=20261204d";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -1175,11 +1175,44 @@ async function vQuote(main) {
     } catch (e) { finNotice(main, finError(e)); }
   });
   main.querySelectorAll("button[data-q]").forEach((b) => b.addEventListener("click", async () => {
-    try { await api.finQuoteStatus(b.dataset.q, b.dataset.to); await vQuote(main); } catch (e) { finNotice(main, finError(e)); }
+    try { await api.finQuoteStatus(b.dataset.q, b.dataset.to); await vQuote(main); }
+    catch (e) {
+      if (e instanceof ApiError && e.code === "APPROVAL_REQUIRED") { showApprovalNeeded(main, b.dataset.q, b.dataset.to); return; }
+      finNotice(main, finError(e));
+    }
   }));
   main.querySelectorAll("button[data-mk]").forEach((b) => b.addEventListener("click", async () => {
     try { await api.finCreateInvoice({ quoteId: b.dataset.mk }); location.hash = "#/invoices"; } catch (e) { finNotice(main, finError(e)); }
   }));
+}
+
+/**
+ * A quote at or above the founder's threshold needs his recorded approval.
+ * One tap here writes both steps (request + decision) and retries the send, so
+ * the audit trail still shows the founder approving this exact quote.
+ */
+function showApprovalNeeded(main, quoteId, to) {
+  const d = t().fin;
+  let box = main.querySelector("#fin-approval");
+  if (!box) { box = el(`<div id="fin-approval" class="notice" role="alert"></div>`); main.prepend(box); }
+  box.innerHTML = `<div>${esc(d.approvalNeeded)}</div>
+    <div class="row" style="gap:8px;margin-top:10px;"><button class="primary" id="ap-confirm">${esc(d.approvalConfirm)}</button><span class="dimtext" id="ap-msg" role="status"></span></div>`;
+  box.querySelector("#ap-confirm").addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    const msg = box.querySelector("#ap-msg");
+    try {
+      const req = await api.createApproval({
+        kind: "FOUNDER", scope: "PRICING", title: d.approvalTitle, description: d.approvalDesc,
+        payload: { quoteId }
+      });
+      await api.decide(req.id, true, d.approvalReason);
+      await api.finQuoteStatus(quoteId, to);
+      await vQuote(main);
+    } catch (e) {
+      msg.textContent = finError(e);
+      ev.target.disabled = false;
+    }
+  });
 }
 
 async function vInvoices(main) {

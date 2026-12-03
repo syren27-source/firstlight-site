@@ -100,7 +100,7 @@ const EXTRA = {
     integrations: { title: "التكاملات", empty: "مفيش تكاملات مسجلة.", kind: "النوع", created: "اتضاف", switches: "مفاتيح الإيقاف", noSwitches: "مفيش مفاتيح إيقاف مسجلة.", verify: "التحقق من سلسلة التدقيق", ok: "سليمة", broken: "في مشكلة" },
     profile: { title: "ملف المؤسس", name: "الاسم", role: "الدور", tenant: "الاستوديو", actor: "المعرّف", language: "اللغة", signout: "تسجيل خروج", founderNote: "انت الوحيد اللي بيوافق على تفعيل الوكلاء والخطوات الحساسة." },
     settingsSub: { profile: "الملف الشخصي", controls: "التحكم والحدود", studio: "الاستوديو", team: "الفريق والصلاحيات", notifications: "التنبيهات", security: "الأمان", integrations: "التكاملات", data: "البيانات والنسخ" },
-    controls: { title: "التحكم والحدود", note: "الأرقام دي بتاعتك انت، وكل تعديل بيتسجل في سجل التدقيق بنسخة جديدة.", cap: "حد استدعاءات الذكاء الاصطناعي في اليوم", capHint: "الحد بيشتغل على طول: أول ما توصل له، الاستدعاءات بتقف لحد ما اليوم يخلص. مفيش بديل مدفوع.", threshold: "حد الموافقة (بالجنيه)", thresholdHint: "أي خطوة فلوس عند الحد ده أو فوقه محتاجة موافقة مؤسس مسجلة. الحد بيتحفظ كسياسة، وبوابته على عروض الأسعار جاية في الخطوة الجاية.", save: "احفظ", saved: "اتحفظ.", version: "النسخة" }
+    controls: { title: "التحكم والحدود", note: "الأرقام دي بتاعتك انت، وكل تعديل بيتسجل في سجل التدقيق بنسخة جديدة.", cap: "حد استدعاءات الذكاء الاصطناعي في اليوم", capHint: "الحد بيشتغل على طول: أول ما توصل له، الاستدعاءات بتقف لحد ما اليوم يخلص. مفيش بديل مدفوع.", threshold: "حد الموافقة (بالجنيه)", thresholdHint: "إرسال عرض سعر عند الحد ده أو فوقه بيوقف ويطلب موافقتك المسجلة الأول. تحت الحد بيتبعت على طول.", save: "احفظ", saved: "اتحفظ.", version: "النسخة" }
   },
   en: {
     nav: { dashboard: "Dashboard", team: "AI Team", work: "Work Center", crm: "CRM", projects: "Projects", approvals: "Approvals", finance: "Finance", analytics: "Analytics & Reports", settings: "Settings", inbox: "Inbox", files: "Files", activity: "Activity Log" },
@@ -123,7 +123,7 @@ const EXTRA = {
     integrations: { title: "Integrations", empty: "No integrations registered.", kind: "Kind", created: "Added", switches: "Kill switches", noSwitches: "No kill switches recorded.", verify: "Audit chain check", ok: "Verified", broken: "Problem found" },
     profile: { title: "Founder profile", name: "Name", role: "Role", tenant: "Studio", actor: "Identity", language: "Language", signout: "Sign out", founderNote: "You are the only one who approves agent activation and privileged steps." },
     settingsSub: { profile: "Profile", controls: "Controls & limits", studio: "Studio", team: "Team & access", notifications: "Notifications", security: "Security", integrations: "Integrations", data: "Data & backups" },
-    controls: { title: "Controls & limits", note: "These numbers are yours. Every change is written to the audit log as a new policy version.", cap: "Daily AI calls cap", capHint: "The cap applies immediately: when it is reached, calls stop until the day resets. There is no paid fallback.", threshold: "Approval threshold (EGP)", thresholdHint: "Any money step at or above this amount needs a recorded founder approval. The threshold is saved as policy; its gate on quotes lands next.", save: "Save", saved: "Saved.", version: "Version" }
+    controls: { title: "Controls & limits", note: "These numbers are yours. Every change is written to the audit log as a new policy version.", cap: "Daily AI calls cap", capHint: "The cap applies immediately: when it is reached, calls stop until the day resets. There is no paid fallback.", threshold: "Approval threshold (EGP)", thresholdHint: "Sending a quote at or above this amount stops and asks for your recorded approval first. Below it, the quote goes out normally.", save: "Save", saved: "Saved.", version: "Version" }
   }
 };
 Object.assign(STR.ar, EXTRA.ar);
@@ -148,7 +148,7 @@ STR.en.fin = {
   quoteNew: "New quote", client: "Client", project: "Project", none: "None", title: "Title", amount: "Price (EGP)", amountPh: "e.g. 15000",
   save: "Save quote", quotes: "Quotes", noQuotes: "No quotes yet.", invoicesTitle: "Invoices", noInvoices: "No invoices yet.",
   number: "Number", total: "Total", paid: "Paid", outstanding: "Outstanding", actions: "Actions", noNumber: "Not issued",
-  markSent: "Mark sent", markAccepted: "Accepted", markRejected: "Rejected", reopen: "Back to draft", makeInvoice: "Create invoice",
+  markSent: "Mark sent", approvalNeeded: "This quote is at or above your approval threshold. It needs your recorded approval before it can be sent.", approvalConfirm: "Approve and send", approvalTitle: "Send a quote at or above the approval threshold", approvalDesc: "Founder approval to send this quote, recorded from the quote screen.", approvalReason: "Founder confirmed from the quote screen", markAccepted: "Accepted", markRejected: "Rejected", reopen: "Back to draft", makeInvoice: "Create invoice",
   newInvoice: "New invoice", createInvoice: "Create draft invoice", issue: "Issue", recordPayment: "Record payment", savePayment: "Save payment",
   note: "Note (how it was paid)", void: "Void", voidReason: "Reason for voiding", confirmVoid: "Confirm void", cancel: "Cancel",
   status: { DRAFT: "Draft", SENT: "Sent", ACCEPTED: "Accepted", REJECTED: "Rejected", ISSUED: "Issued, unpaid", PART_PAID: "Part paid", PAID: "Paid", VOID: "Void" },
@@ -156,7 +156,7 @@ STR.en.fin = {
     NUMBER_FORMAT_NOT_APPROVED: "Your approval of the invoice number format is needed before an invoice can be issued.",
     OVERPAYMENT: "That is more than the outstanding amount.", HAS_PAYMENTS: "This invoice has payments. Voiding it would be a refund or write-off, which is your own decision outside the app.",
     QUOTE_NOT_ACCEPTED: "Only an accepted quote can become an invoice.", AMOUNT_REQUIRED: "Add an amount above zero first.", INVALID_FIELD: "Check the amount: whole pounds only, no decimals.",
-    FORBIDDEN: "Only the founder can do this."
+    FORBIDDEN: "Only the founder can do this.", APPROVAL_REQUIRED: "This quote is at or above your approval threshold."
   },
   demo: "Demo data. Nothing here is real."
 };
@@ -170,7 +170,7 @@ STR.ar.fin = {
   quoteNew: "عرض سعر جديد", client: "العميل", project: "المشروع", none: "من غير", title: "العنوان", amount: "السعر (جنيه)", amountPh: "مثال: 15000",
   save: "احفظ العرض", quotes: "عروض الأسعار", noQuotes: "مفيش عروض لسه.", invoicesTitle: "الفواتير", noInvoices: "مفيش فواتير لسه.",
   number: "الرقم", total: "الإجمالي", paid: "المدفوع", outstanding: "المتبقي", actions: "إجراءات", noNumber: "لسه متصدرتش",
-  markSent: "علّم إنه اتبعت", markAccepted: "اتقبل", markRejected: "اترفض", reopen: "رجّعه مسودة", makeInvoice: "اعمل فاتورة",
+  markSent: "علّم إنه اتبعت", approvalNeeded: "عرض السعر ده عند حد الموافقة اللي انت حددته أو فوقه، فإرساله محتاج موافقتك المسجلة الأول.", approvalConfirm: "وافق وابعت", approvalTitle: "إرسال عرض سعر عند حد الموافقة", approvalDesc: "موافقة مؤسس على إرسال عرض السعر ده، متسجلة من شاشة عروض الأسعار.", approvalReason: "موافقة مؤسس من شاشة عروض الأسعار", markAccepted: "اتقبل", markRejected: "اترفض", reopen: "رجّعه مسودة", makeInvoice: "اعمل فاتورة",
   newInvoice: "فاتورة جديدة", createInvoice: "اعمل مسودة فاتورة", issue: "أصدر", recordPayment: "سجّل دفعة", savePayment: "احفظ الدفعة",
   note: "ملاحظة (اتدفعت إزاي)", void: "إلغاء", voidReason: "سبب الإلغاء", confirmVoid: "أكد الإلغاء", cancel: "تراجع",
   status: { DRAFT: "مسودة", SENT: "اتبعت", ACCEPTED: "مقبول", REJECTED: "مرفوض", ISSUED: "متصدرة، لسه مدفوعش", PART_PAID: "مدفوع جزئيًا", PAID: "مدفوع", VOID: "ملغية" },
@@ -178,7 +178,7 @@ STR.ar.fin = {
     NUMBER_FORMAT_NOT_APPROVED: "لازم توافق على شكل ترقيم الفواتير قبل ما أي فاتورة تتصدر.",
     OVERPAYMENT: "المبلغ ده أكبر من المتبقي.", HAS_PAYMENTS: "الفاتورة دي عليها مدفوعات. إلغاؤها يعتبر استرداد أو شطب، وده قرارك إنت برة التطبيق.",
     QUOTE_NOT_ACCEPTED: "العرض لازم يكون مقبول الأول.", AMOUNT_REQUIRED: "حط مبلغ أكبر من صفر الأول.", INVALID_FIELD: "راجع المبلغ: جنيه صحيح من غير كسور.",
-    FORBIDDEN: "المؤسس بس هو اللي يقدر يعمل ده."
+    FORBIDDEN: "المؤسس بس هو اللي يقدر يعمل ده.", APPROVAL_REQUIRED: "عرض السعر ده عند حد الموافقة أو فوقه."
   },
   demo: "بيانات تجريبية. مفيش حاجة هنا حقيقية."
 };

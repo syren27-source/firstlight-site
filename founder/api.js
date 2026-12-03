@@ -78,6 +78,7 @@ export function createApi(base, getTenantId) {
     unassignTask: (id, identityId) => call("DELETE", `/api/tasks/${encodeURIComponent(id)}/assignments/${encodeURIComponent(identityId)}`),
     members: () => call("GET", "/api/members"),
     approvals: () => call("GET", "/api/approvals"),
+    createApproval: (b) => call("POST", "/api/approvals", b),
     projectFiles: (projectId) => call("GET", `/api/projects/${encodeURIComponent(projectId)}/files`),
     projectContext: (projectId) => call("GET", `/api/projects/${encodeURIComponent(projectId)}/context`),
     integrations: () => call("GET", "/api/integrations"),
