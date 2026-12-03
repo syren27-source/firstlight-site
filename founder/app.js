@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261203c";
-import { createApi, ApiError } from "./api.js?v=20261203c";
-import { icon, star } from "./icons.js?v=20261203c";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261203d";
+import { createApi, ApiError } from "./api.js?v=20261203d";
+import { icon, star } from "./icons.js?v=20261203d";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -1233,6 +1233,22 @@ async function vInbox(main) {
         <div class="msg" role="status"></div></section>`);
       const actions = card.querySelector(".actions");
       if (c.status === "DRAFT") {
+        const eb = el(`<button>${esc(t().common.edit)}</button>`);
+        eb.addEventListener("click", () => {
+          card.querySelector("details.body").insertAdjacentHTML("afterend", `<form class="comm-edit" style="margin-top:10px;">
+            <label class="mono">${esc(d.subjectLbl)}</label><input class="ce-subject" maxlength="300" value="${esc(c.subject)}">
+            <label class="mono">${esc(d.bodyLbl)}</label><textarea class="ce-body" rows="6" maxlength="8000">${esc(c.body)}</textarea>
+            <button class="primary" type="submit">${esc(t().common.save)}</button></form>`);
+          const form = card.querySelector(".comm-edit");
+          form.addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const r = await load(() => api.updateComm(c.id, { subject: form.querySelector(".ce-subject").value, body: form.querySelector(".ce-body").value }));
+            card.querySelector(".msg").textContent = r.error ? r.error : t().common.saved;
+            if (!r.error) setTimeout(render, 600);
+          });
+          eb.disabled = true;
+        });
+        actions.appendChild(eb);
         const b = el(`<button class="primary">${esc(d.submit)}</button>`);
         b.addEventListener("click", async () => {
           b.disabled = true;

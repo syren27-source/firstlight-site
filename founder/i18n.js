@@ -25,7 +25,7 @@ export const STR = {
     finance: { title: "المالية", pending: "الجزء المالي مقفول بقرار منك (D-018). مراجعتك لبوابة التصميم المالي هي اللي هتفتحه، ومفيش أي أرقام أو أسعار بتتحرك من غيرك." },
     analytics: { title: "التقارير والتحليلات", today: "استهلاك النهارده", byKind: "نوع الاستخدام", byProvider: "المزوّد", units: "وحدات", cap: "السقف", totalUnits: "إجمالي الوحدات", totalEvents: "عدد الأحداث", empty: "لسه مفيش أي استهلاك متسجل. أول ما الوكلاء يشتغلوا، الأرقام الحقيقية هتظهر هنا.", emptyToday: "مفيش استهلاك النهارده" },
     settings: { title: "الإعدادات", language: "اللغة", you: "انت", logout: "تسجيل خروج" },
-    inbox: { title: "الرسائل", empty: "مفيش رسائل لسه.", drafts: "مسودات من فريق الذكاء", notifications: "التنبيهات", submit: "قدّم للموافقة", send: "أرسل", waiting: "مستنية موافقتك", approved: "اتوافق عليها — جاهزة للإرسال", sent: "اتبعتت", submitted: "اتقدمت للموافقة.", sentOk: "اتبعتت.", project: "المشروع", channel: "القناة", viewBody: "النص" }
+    inbox: { title: "الرسائل", empty: "مفيش رسائل لسه.", drafts: "مسودات من فريق الذكاء", notifications: "التنبيهات", submit: "قدّم للموافقة", send: "أرسل", waiting: "مستنية موافقتك", approved: "اتوافق عليها — جاهزة للإرسال", sent: "اتبعتت", submitted: "اتقدمت للموافقة.", sentOk: "اتبعتت.", project: "المشروع", channel: "القناة", viewBody: "النص", subjectLbl: "الموضوع", bodyLbl: "نص الرسالة" }
   },
   en: {
     appName: "FIRSTLIGHT", dir: "ltr",
@@ -50,7 +50,7 @@ export const STR = {
     finance: { title: "Finance", pending: "Finance is locked by your own decision (D-018). Your review of the finance design gate is what opens it, and no numbers or prices move without you." },
     analytics: { title: "Analytics & Reports", today: "Today's usage", byKind: "Usage kind", byProvider: "Provider", units: "Units", cap: "Cap", totalUnits: "Total units", totalEvents: "Events", empty: "No usage recorded yet. Once agents run, real numbers show up here.", emptyToday: "No usage today" },
     settings: { title: "Settings", language: "Language", you: "You", logout: "Sign out" },
-    inbox: { title: "Inbox", empty: "No messages yet.", drafts: "Agent drafts", notifications: "Notifications", submit: "Submit for approval", send: "Send", waiting: "Waiting for your approval", approved: "Approved - ready to send", sent: "Sent", submitted: "Submitted for approval.", sentOk: "Sent.", project: "Project", channel: "Channel", viewBody: "Message text" }
+    inbox: { title: "Inbox", empty: "No messages yet.", drafts: "Agent drafts", notifications: "Notifications", submit: "Submit for approval", send: "Send", waiting: "Waiting for your approval", approved: "Approved - ready to send", sent: "Sent", submitted: "Submitted for approval.", sentOk: "Sent.", project: "Project", channel: "Channel", viewBody: "Message text", subjectLbl: "Subject", bodyLbl: "Message text" }
   }
 };
 // Hybrid: English-dominant with a few Arabic phrases, per the founder's own

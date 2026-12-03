@@ -42,6 +42,7 @@ export function createApi(base, getTenantId) {
     decide: (id, approved, reason) => call("POST", `/api/approvals/${encodeURIComponent(id)}/decision`, { approved, reason }),
     notifications: () => call("GET", "/api/notifications"),
     communications: () => call("GET", "/api/communications"),
+    updateComm: (id, b) => call("PATCH", `/api/communications/${encodeURIComponent(id)}`, b),
     submitComm: (id) => call("POST", `/api/communications/${encodeURIComponent(id)}/submit`),
     sendComm: (id) => call("POST", `/api/communications/${encodeURIComponent(id)}/send`),
     jobsStatus: (projectId) => call("GET", "/api/jobs/status" + (projectId ? `?projectId=${encodeURIComponent(projectId)}` : "")),
