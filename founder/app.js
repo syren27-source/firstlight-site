@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js";
-import { createApi, ApiError } from "./api.js";
-import { icon, star } from "./icons.js";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261203a";
+import { createApi, ApiError } from "./api.js?v=20261203a";
+import { icon, star } from "./icons.js?v=20261203a";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
