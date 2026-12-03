@@ -407,13 +407,40 @@ const agentStatusL = (s) => (AGENT_STATUS[s] ? AGENT_STATUS[s][getLang()] ?? s :
 const AGENT_PILL = { APPROVED: "ok", DRAFT: "info", SUSPENDED: "warn", RETIRED: "bad" };
 function agentPill(status) { const s = String(status ?? ""); return pill(AGENT_PILL[s] ?? "info", agentStatusL(s)); }
 
+const STUDIO_ROLES = [
+  { key: "a1_manager", label: { ar: "A1 المنسق", en: "A1 Manager" } },
+  { key: "a2_sales", label: { ar: "A2 المبيعات", en: "A2 Sales" } },
+  { key: "a3_design", label: { ar: "A3 التصميم", en: "A3 Design" } },
+  { key: "a4_delivery", label: { ar: "A4 التسليم", en: "A4 Delivery" } }
+];
+
 async function vTeam(main) {
   const d = t().team;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(t().agent.permissions)} · ${esc(t().agent.activations)}</p></div>`;
   const r = await load(() => api.agents());
   if (r.error) { main.appendChild(el(stateBox("error", r.error))); return; }
   const agents = r.data.agents ?? [];
-  if (agents.length === 0) { main.appendChild(el(stateBox("info", d.empty))); return; }
+  const have = new Set(agents.map((a) => a.stableKey));
+  const missing = STUDIO_ROLES.filter((role) => !have.has(role.key));
+  if (missing.length > 0) {
+    const box = el(`<section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.registerTitle)}</h2></div>
+      <p class="dimtext">${esc(d.registerNote)}</p>
+      <p class="mono">${missing.map((role) => esc(role.label[getLang()] ?? role.label.en)).join(" · ")}</p>
+      <button class="primary" id="reg-agents">${esc(d.registerBtn)}</button> <span class="dimtext" id="reg-msg" role="status"></span></section>`);
+    main.appendChild(box);
+    box.querySelector("#reg-agents").addEventListener("click", async (ev) => {
+      ev.target.disabled = true;
+      const msg = box.querySelector("#reg-msg");
+      msg.textContent = t().state.loading;
+      for (const role of missing) {
+        const rr = await load(() => api.agentRegister(role.key));
+        if (rr.error) { msg.textContent = rr.error; ev.target.disabled = false; return; }
+      }
+      msg.textContent = d.registered;
+      setTimeout(() => vTeam(main), 600);
+    });
+  }
+  if (agents.length === 0) { if (missing.length === 0) main.appendChild(el(stateBox("info", d.empty))); return; }
   const perms = {}; for (const p of r.data.permissions ?? []) perms[p.agentId] = (perms[p.agentId] ?? 0) + 1;
   const acts = {}; for (const a of r.data.activations ?? []) if (a.isActive) acts[a.agentId] = (acts[a.agentId] ?? 0) + 1;
   main.appendChild(el(`<div class="grid k3">${agents.map((a) => `<a class="panel agentcard" href="#/agent/${encodeURIComponent(a.id)}">
@@ -436,9 +463,9 @@ async function vAgentDetail(main, id) {
   const running = acts.some((a) => a.isActive);
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(agent.name)}</h1><p class="sub">${esc(agent.stableKey)} · ${esc(d.version)} ${agent.version}</p></div>
-    <section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.controls)}</h2>${running ? pill("ok", d.stateRunning) : pill("info", d.statePaused)}</div>
+    <section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.controls)}</h2>${agent.status === "DRAFT" ? pill("info", d.stateDraft) : running ? pill("ok", d.stateRunning) : pill("info", d.statePaused)}</div>
       <div class="row" style="gap:8px;margin-bottom:12px;">
-        ${running ? `<button id="ag-pause">${esc(d.pause)}</button>` : `<button class="primary" id="ag-resume">${esc(d.resume)}</button>`}
+        ${agent.status === "DRAFT" ? `<button class="primary" id="ag-approve">${esc(d.approve)}</button>` : running ? `<button id="ag-pause">${esc(d.pause)}</button>` : `<button class="primary" id="ag-resume">${esc(d.resume)}</button>`}
         <span class="dimtext" id="ag-ctl-msg" role="status"></span>
       </div>
       <form id="ag-instruct">
@@ -471,6 +498,12 @@ async function vAgentDetail(main, id) {
     }
   }
   const ctlMsg = main.querySelector("#ag-ctl-msg");
+  main.querySelector("#ag-approve")?.addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    const r = await load(() => api.agentApprove(id));
+    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
+    else vAgentDetail(main, id);
+  });
   main.querySelector("#ag-pause")?.addEventListener("click", async (ev) => {
     ev.target.disabled = true;
     const r = await load(() => api.agentPause(id, "founder pause from app"));

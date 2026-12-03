@@ -52,6 +52,8 @@ export function createApi(base, getTenantId) {
     agentPause: (id, reason) => call("POST", `/api/agents/${encodeURIComponent(id)}/deactivate`, { projectId: null, reason }),
     agentResume: (id) => call("POST", `/api/agents/${encodeURIComponent(id)}/activate`, { projectId: null }),
     agentRun: (b) => call("POST", "/api/agents/run", b),
+    agentRegister: (stableKey) => call("POST", "/api/agents/register", { stableKey }),
+    agentApprove: (id) => call("POST", `/api/agents/${encodeURIComponent(id)}/approve`, {}),
     usageSummary: () => call("GET", "/api/usage/summary"),
     clients: () => call("GET", "/api/clients"),
     approvals: () => call("GET", "/api/approvals"),
