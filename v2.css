@@ -134,3 +134,5 @@ a,button{transition:color .5s var(--ease),background-color .6s var(--ease),borde
 .cta.secondary{ background:transparent; color:var(--c-50); border:1px solid var(--c-500); }
 .cta.secondary:hover{ border-color:var(--c-150); color:var(--c-50); background:transparent; }
 .ctaband{ background:var(--c-700); }
+.hero-photo img,.concept .shot img,.cover img{ object-position:50% 14%; }
+.concept .shot{ overflow:hidden; } .concept .shot:hover img{ transform:scale(1.035); }
