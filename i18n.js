@@ -149,6 +149,7 @@
       "footer": "FIRSTLIGHT · استوديو إبداعي رقمي. كل الحقوق محفوظة."
     }
   };
+  if (window.FL_EXTRA) { for (var L in window.FL_EXTRA) { for (var kk in window.FL_EXTRA[L]) { STR[L][kk] = window.FL_EXTRA[L][kk]; } } }
   var KEY = "fl.web.lang";
   function getLang() {
     var q = new URLSearchParams(location.search).get("lang");
