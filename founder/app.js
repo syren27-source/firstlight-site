@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261203e";
-import { createApi, ApiError } from "./api.js?v=20261203e";
-import { icon, star } from "./icons.js?v=20261203e";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204a";
+import { createApi, ApiError } from "./api.js?v=20261204a";
+import { icon, star } from "./icons.js?v=20261204a";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -460,7 +460,7 @@ async function vTeam(main) {
 async function vAgentDetail(main, id) {
   const d = t().agent;
   const back = `<a class="back" href="#/team">${icon("team")}<span>${esc(d.back)}</span></a>`;
-  const [ar, pr, xr] = await Promise.all([load(() => api.agents()), load(() => api.projects()), load(() => api.agentActivity(id))]);
+  const [ar, pr, xr, cr] = await Promise.all([load(() => api.agents()), load(() => api.projects()), load(() => api.agentActivity(id)), load(() => api.agentChat(id))]);
   if (ar.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", ar.error))); return; }
   const agent = (ar.data.agents ?? []).find((a) => a.id === id);
   if (!agent) { main.innerHTML = back; main.appendChild(el(stateBox("info", t().state.empty))); return; }
@@ -469,6 +469,13 @@ async function vAgentDetail(main, id) {
   const projects = pr.data?.projects ?? [];
   const projName = {}; for (const p of projects) projName[p.id] = p.name;
   const running = acts.some((a) => a.isActive);
+  const chatMsgs = cr.data?.messages ?? [];
+  const chatReady = agent.status === "ACTIVE" && cr.data?.aiAvailable !== false;
+  const chatBody = cr.error
+    ? `<p class="empty">${esc(d.chatOff)}</p>`
+    : chatMsgs.length === 0
+      ? `<p class="empty">${esc(d.chatEmpty)}</p>`
+      : chatMsgs.map((mm) => `<div class="chatmsg ${mm.role === "FOUNDER" ? "me" : "ai"}"><div class="chatbubble">${esc(mm.body)}</div><span class="chatmeta mono">${fmtDate(mm.createdAt)}${mm.model ? ` · ${esc(mm.model)}` : ""}</span></div>`).join("");
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(agent.name)}</h1><p class="sub">${esc(agent.stableKey)} · ${esc(d.version)} ${agent.version}</p></div>
     <section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.controls)}</h2>${agent.status === "DRAFT" ? pill("info", d.stateDraft) : running ? pill("ok", d.stateRunning) : pill("info", d.statePaused)}</div>
@@ -476,6 +483,7 @@ async function vAgentDetail(main, id) {
         ${agent.status === "DRAFT" ? `<button class="primary" id="ag-approve">${esc(d.approve)}</button>` : running ? `<button id="ag-pause">${esc(d.pause)}</button>` : `<button class="primary" id="ag-resume">${esc(d.resume)}</button>`}
         <span class="dimtext" id="ag-ctl-msg" role="status"></span>
       </div>
+      <details class="runbox"><summary class="mono">${esc(d.runSection)}</summary>
       <form id="ag-instruct">
         <label class="mono" for="ag-proj">${esc(d.instructProject)}</label>
         <select id="ag-proj" required>${projects.length === 0 ? `<option value="" disabled selected>${esc(d.noProjectOpt)}</option>` : projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
@@ -483,6 +491,19 @@ async function vAgentDetail(main, id) {
         <label class="mono" for="ag-prompt" style="margin-top:8px;">${esc(d.instructPrompt)}</label>
         <textarea id="ag-prompt" rows="3" maxlength="32000" required placeholder="${esc(d.instructPh)}"></textarea>
         <div style="margin-top:8px;"><button class="primary" type="submit" ${projects.length === 0 ? "disabled" : ""}>${esc(d.run)}</button> <span class="dimtext" id="ag-run-msg" role="status"></span></div>
+      </form>
+      </details>
+    </section>
+    <section class="panel" style="margin-bottom:14px;">
+      <div class="panel-head"><h2>${esc(d.chat)}</h2>${chatReady ? pill("ok", d.chatOn) : pill("info", agent.status !== "ACTIVE" ? d.chatNeedsApproval : d.chatOff)}</div>
+      <div id="ag-chat" class="chatthread">${chatBody}</div>
+      <form id="ag-chat-form" style="margin-top:10px;">
+        <textarea id="ag-chat-input" rows="2" maxlength="4000" placeholder="${esc(d.chatPh)}" ${chatReady ? "" : "disabled"}></textarea>
+        <div class="row" style="gap:8px;margin-top:8px;">
+          <button class="primary" type="submit" ${chatReady ? "" : "disabled"}>${esc(d.chatSend)}</button>
+          <span class="dimtext" id="ag-chat-msg" role="status"></span>
+        </div>
+        <p class="dimtext" style="margin:8px 0 0;">${esc(d.chatPrivacy)}</p>
       </form>
     </section>
     <div class="grid col2">
@@ -544,6 +565,26 @@ async function vAgentDetail(main, id) {
     } catch (e) {
       msg.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff : (e instanceof ApiError ? e.message : t().state.error);
       btn.disabled = false;
+    }
+  });
+  const chatBox = main.querySelector("#ag-chat");
+  if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+  main.querySelector("#ag-chat-form")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const note = main.querySelector("#ag-chat-msg");
+    const input = main.querySelector("#ag-chat-input");
+    const btn = ev.target.querySelector("button[type=submit]");
+    const text = input.value.trim();
+    if (!text) return;
+    btn.disabled = true; input.disabled = true; note.textContent = d.chatThinking;
+    try {
+      await api.agentChatSend(id, text);
+      vAgentDetail(main, id);
+    } catch (e) {
+      note.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff
+        : (e instanceof ApiError && e.code === "NOT_READY") ? d.chatNeedsApproval
+        : (e instanceof ApiError ? e.message : t().state.error);
+      btn.disabled = false; input.disabled = false;
     }
   });
 }
