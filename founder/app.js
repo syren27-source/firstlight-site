@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261203d";
-import { createApi, ApiError } from "./api.js?v=20261203d";
-import { icon, star } from "./icons.js?v=20261203d";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261203e";
+import { createApi, ApiError } from "./api.js?v=20261203e";
+import { icon, star } from "./icons.js?v=20261203e";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -128,6 +128,14 @@ const NAV_PARENT = { agent: "team", task: "work", customer: "crm", project: "pro
 let me = null;
 
 function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; }
+// Older Android WebViews have no crypto.randomUUID; the idempotency key only
+// has to be unique per submission.
+function newKey() {
+  try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch { /* fall through */ }
+  const rnd = () => Math.random().toString(36).slice(2, 10);
+  return `fl-${Date.now().toString(36)}-${rnd()}${rnd()}`;
+}
+
 function esc(v) { return String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function fmtDate(v) { if (!v) return "-"; try { return new Date(v).toLocaleString(getLang() === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch { return String(v); } }
 
@@ -470,7 +478,8 @@ async function vAgentDetail(main, id) {
       </div>
       <form id="ag-instruct">
         <label class="mono" for="ag-proj">${esc(d.instructProject)}</label>
-        <select id="ag-proj" required>${projects.length === 0 ? `<option value="" disabled selected>${esc(t().state.empty)}</option>` : projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+        <select id="ag-proj" required>${projects.length === 0 ? `<option value="" disabled selected>${esc(d.noProjectOpt)}</option>` : projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+        ${projects.length === 0 ? `<p class="dimtext" style="margin:8px 0 0;">${esc(d.noProjectHint)} <a href="#/projects">${esc(d.noProjectLink)}</a></p>` : ""}
         <label class="mono" for="ag-prompt" style="margin-top:8px;">${esc(d.instructPrompt)}</label>
         <textarea id="ag-prompt" rows="3" maxlength="32000" required placeholder="${esc(d.instructPh)}"></textarea>
         <div style="margin-top:8px;"><button class="primary" type="submit" ${projects.length === 0 ? "disabled" : ""}>${esc(d.run)}</button> <span class="dimtext" id="ag-run-msg" role="status"></span></div>
@@ -486,7 +495,7 @@ async function vAgentDetail(main, id) {
     <section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(d.activity)}</h2></div><div id="ag-feed"></div></section>
     <div class="notice" role="status">${esc(d.gated)}</div>`;
   const feed = main.querySelector("#ag-feed");
-  if (xr.error) feed.innerHTML = stateBox("error", xr.error);
+  if (xr.error) feed.innerHTML = `<p class="empty">${esc(d.feedOff)}</p>`;
   else {
     const execs = xr.data.executions ?? [];
     const logs = xr.data.logs ?? [];
@@ -528,7 +537,7 @@ async function vAgentDetail(main, id) {
         projectId: main.querySelector("#ag-proj").value,
         taskClass: "founder_instruction",
         prompt: main.querySelector("#ag-prompt").value,
-        idempotencyKey: crypto.randomUUID()
+        idempotencyKey: newKey()
       });
       msg.textContent = d.runStarted;
       setTimeout(() => vAgentDetail(main, id), 600);
