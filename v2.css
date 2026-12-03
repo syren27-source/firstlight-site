@@ -4,8 +4,8 @@
 @font-face{font-family:"Newsreader";font-style:italic;font-weight:400;font-display:swap;src:url("./fonts/newsreader-italic.ttf") format("truetype")}
 :root{
   --serif:"Newsreader","Iowan Old Style",Georgia,serif;
-  --rule:rgba(255,229,222,.16); --rule-2:rgba(255,229,222,.08);
-  --bg:#2E0E14; --card:transparent; --text:#FBEDE8; --dim:#E9C6BC;
+  --rule:rgba(213,196,174,.16); --rule-2:rgba(213,196,174,.08);
+  --bg:#1A120E; --card:transparent; --text:#D5C4AE; --dim:#C4B39C;
   --s1:8px; --s2:16px; --s3:24px; --s4:40px; --s5:64px; --s6:104px;
   --glow:none;
 }
@@ -22,7 +22,7 @@ h3{ font-size:1.35rem; line-height:1.25; }
 .eyebrow::before{ content:""; width:36px; height:1px; background:var(--c-150); }
 .lede{ font-size:1.12rem; line-height:1.65; max-width:56ch; color:var(--dim); }
 /* header */
-.site-header{ background:rgba(46,14,20,.94); border-bottom:1px solid var(--rule); padding-block:18px; backdrop-filter:none; }
+.site-header{ background:rgba(26,18,14,.94); border-bottom:1px solid var(--rule); padding-block:18px; backdrop-filter:none; }
 .brand{ font-size:.95rem; letter-spacing:.3em; } .brand svg{ width:18px; height:18px; }
 .nav{ gap:30px; } .nav a{ font-size:14px; letter-spacing:.01em; }
 .nav a[aria-current="page"]{ box-shadow:0 1px 0 var(--c-150); padding-bottom:3px; }
@@ -128,3 +128,9 @@ a.card:hover img,.work-row:hover img,.gallery figure:hover img,.cover:hover img{
 .cover,.gallery figure{overflow:hidden}
 a,button{transition:color .5s var(--ease),background-color .6s var(--ease),border-color .6s var(--ease)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html.mo .rv{opacity:1;transform:none}}
+/* palette: warm brown (base #1A120E, raised #3A2418, accent #AB8462, text #D5C4AE) */
+.cta{ background:var(--c-150); color:var(--c-900); border:1px solid var(--c-150); }
+.cta:hover,.cta:focus-visible{ background:var(--c-50); border-color:var(--c-50); color:var(--c-900); }
+.cta.secondary{ background:transparent; color:var(--c-50); border:1px solid var(--c-500); }
+.cta.secondary:hover{ border-color:var(--c-150); color:var(--c-50); background:transparent; }
+.ctaband{ background:var(--c-700); }
