@@ -99,7 +99,8 @@ const EXTRA = {
     activity: { title: "سجل النشاط", empty: "مفيش نشاط متسجل لسه.", integrity: "سلامة سجل التدقيق", verified: "سلسلة التدقيق سليمة", failed: "سلسلة التدقيق فيها مشكلة", unavailable: "مش قادر أتحقق من السلسلة دلوقتي.", derived: "الأحداث تحت جاية من سجل التنبيهات الحقيقي." },
     integrations: { title: "التكاملات", empty: "مفيش تكاملات مسجلة.", kind: "النوع", created: "اتضاف", switches: "مفاتيح الإيقاف", noSwitches: "مفيش مفاتيح إيقاف مسجلة.", verify: "التحقق من سلسلة التدقيق", ok: "سليمة", broken: "في مشكلة" },
     profile: { title: "ملف المؤسس", name: "الاسم", role: "الدور", tenant: "الاستوديو", actor: "المعرّف", language: "اللغة", signout: "تسجيل خروج", founderNote: "انت الوحيد اللي بيوافق على تفعيل الوكلاء والخطوات الحساسة." },
-    settingsSub: { profile: "الملف الشخصي", studio: "الاستوديو", team: "الفريق والصلاحيات", notifications: "التنبيهات", security: "الأمان", integrations: "التكاملات", data: "البيانات والنسخ" }
+    settingsSub: { profile: "الملف الشخصي", controls: "التحكم والحدود", studio: "الاستوديو", team: "الفريق والصلاحيات", notifications: "التنبيهات", security: "الأمان", integrations: "التكاملات", data: "البيانات والنسخ" },
+    controls: { title: "التحكم والحدود", note: "الأرقام دي بتاعتك انت، وكل تعديل بيتسجل في سجل التدقيق بنسخة جديدة.", cap: "حد استدعاءات الذكاء الاصطناعي في اليوم", capHint: "الحد بيشتغل على طول: أول ما توصل له، الاستدعاءات بتقف لحد ما اليوم يخلص. مفيش بديل مدفوع.", threshold: "حد الموافقة (بالجنيه)", thresholdHint: "أي خطوة فلوس عند الحد ده أو فوقه محتاجة موافقة مؤسس مسجلة. الحد بيتحفظ كسياسة، وبوابته على عروض الأسعار جاية في الخطوة الجاية.", save: "احفظ", saved: "اتحفظ.", version: "النسخة" }
   },
   en: {
     nav: { dashboard: "Dashboard", team: "AI Team", work: "Work Center", crm: "CRM", projects: "Projects", approvals: "Approvals", finance: "Finance", analytics: "Analytics & Reports", settings: "Settings", inbox: "Inbox", files: "Files", activity: "Activity Log" },
@@ -121,7 +122,8 @@ const EXTRA = {
     activity: { title: "Activity Log", empty: "No activity recorded yet.", integrity: "Audit log integrity", verified: "Audit chain verified", failed: "Audit chain has a problem", unavailable: "Could not verify the chain right now.", derived: "The events below come from the real notification log." },
     integrations: { title: "Integrations", empty: "No integrations registered.", kind: "Kind", created: "Added", switches: "Kill switches", noSwitches: "No kill switches recorded.", verify: "Audit chain check", ok: "Verified", broken: "Problem found" },
     profile: { title: "Founder profile", name: "Name", role: "Role", tenant: "Studio", actor: "Identity", language: "Language", signout: "Sign out", founderNote: "You are the only one who approves agent activation and privileged steps." },
-    settingsSub: { profile: "Profile", studio: "Studio", team: "Team & access", notifications: "Notifications", security: "Security", integrations: "Integrations", data: "Data & backups" }
+    settingsSub: { profile: "Profile", controls: "Controls & limits", studio: "Studio", team: "Team & access", notifications: "Notifications", security: "Security", integrations: "Integrations", data: "Data & backups" },
+    controls: { title: "Controls & limits", note: "These numbers are yours. Every change is written to the audit log as a new policy version.", cap: "Daily AI calls cap", capHint: "The cap applies immediately: when it is reached, calls stop until the day resets. There is no paid fallback.", threshold: "Approval threshold (EGP)", thresholdHint: "Any money step at or above this amount needs a recorded founder approval. The threshold is saved as policy; its gate on quotes lands next.", save: "Save", saved: "Saved.", version: "Version" }
   }
 };
 Object.assign(STR.ar, EXTRA.ar);

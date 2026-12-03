@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204a";
-import { createApi, ApiError } from "./api.js?v=20261204a";
-import { icon, star } from "./icons.js?v=20261204a";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204b";
+import { createApi, ApiError } from "./api.js?v=20261204b";
+import { icon, star } from "./icons.js?v=20261204b";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -1407,7 +1407,7 @@ async function vSettings(main) {
   const d = t().settings, ss = t().settingsSub;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(ss.profile)} · ${esc(ss.security)} · ${esc(ss.integrations)}</p></div>`;
   const subnav = el(`<div class="subnav">${[
-    ["profile", ss.profile], ["studio", ss.studio], ["team", ss.team], ["notifications", ss.notifications], ["security", ss.security], ["integrations", ss.integrations], ["data", ss.data]
+    ["profile", ss.profile], ["studio", ss.studio], ["controls", ss.controls], ["team", ss.team], ["notifications", ss.notifications], ["security", ss.security], ["integrations", ss.integrations], ["data", ss.data]
   ].map(([k, l], i) => `<button class="subnav-item ${i === 0 ? "on" : ""}" data-sec="${k}">${esc(l)}</button>`).join("")}</div>`);
   main.appendChild(subnav);
   const host = el("<div></div>");
@@ -1438,7 +1438,39 @@ async function vSettings(main) {
       <p class="body">${esc(t().files.empty)}</p>
       <a class="cta small" href="#/files" style="margin-top:12px;">${icon("files")}<span>${esc(t().nav.files)}</span></a></section>`
   };
+  async function showControls() {
+    const c = t().controls;
+    host.innerHTML = `<section class="panel"><div class="panel-head"><h2>${esc(c.title)}</h2></div>
+      <p class="body">${esc(c.note)}</p><div id="ctl-body">${stateBox("info", t().state.loading)}</div></section>`;
+    const body = host.querySelector("#ctl-body");
+    const r = await load(() => api.controls());
+    if (r.error) { body.innerHTML = stateBox("error", r.error); return; }
+    const v = r.data;
+    body.innerHTML = `
+      <label class="field" style="margin-top:12px;"><span>${esc(c.cap)}</span><input id="ctl-cap" type="number" min="0" max="100000" inputmode="numeric" value="${v.dailyAiCalls ?? ""}" placeholder="1400"></label>
+      <p class="dimtext" style="margin:6px 0 0;">${esc(c.capHint)}</p>
+      <label class="field" style="margin-top:14px;"><span>${esc(c.threshold)}</span><input id="ctl-threshold" type="number" min="0" max="100000000" inputmode="numeric" value="${v.approvalThresholdMinor === null ? "" : Math.round(v.approvalThresholdMinor / 100)}" placeholder="0"></label>
+      <p class="dimtext" style="margin:6px 0 0;">${esc(c.thresholdHint)}</p>
+      <div class="row" style="gap:8px;margin-top:14px;"><button class="primary" id="ctl-save">${esc(c.save)}</button><span class="dimtext" id="ctl-msg" role="status"></span></div>
+      ${v.version ? `<p class="dimtext mono" style="margin-top:10px;">${esc(c.version)} ${v.version} · ${fmtDate(v.updatedAt)}</p>` : ""}`;
+    body.querySelector("#ctl-save").addEventListener("click", async (ev) => {
+      ev.target.disabled = true;
+      const msg = body.querySelector("#ctl-msg");
+      try {
+        await api.saveControls({
+          dailyAiCalls: body.querySelector("#ctl-cap").value,
+          approvalThreshold: body.querySelector("#ctl-threshold").value
+        });
+        msg.textContent = c.saved;
+        setTimeout(() => show("controls"), 700);
+      } catch (e) {
+        msg.textContent = e instanceof ApiError ? e.message : t().state.error;
+        ev.target.disabled = false;
+      }
+    });
+  }
   function show(k) {
+    if (k === "controls") { showControls(); return; }
     host.innerHTML = sections[k];
     if (k === "profile") {
       host.querySelector("#lang")?.addEventListener("change", async (ev) => { setLang(ev.target.value); await render(); });

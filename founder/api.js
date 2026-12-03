@@ -58,6 +58,8 @@ export function createApi(base, getTenantId) {
     agentRegister: (stableKey) => call("POST", "/api/agents/register", { stableKey }),
     agentApprove: (id) => call("POST", `/api/agents/${encodeURIComponent(id)}/approve`, {}),
     usageSummary: () => call("GET", "/api/usage/summary"),
+    controls: () => call("GET", "/api/settings/controls"),
+    saveControls: (b) => call("PUT", "/api/settings/controls", b),
     clients: () => call("GET", "/api/clients"),
     createClient: (b) => call("POST", "/api/clients", b),
     updateClient: (id, b) => call("PATCH", `/api/clients/${encodeURIComponent(id)}`, b),
