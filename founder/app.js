@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204e";
-import { createApi, ApiError } from "./api.js?v=20261204e";
-import { icon, star } from "./icons.js?v=20261204e";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204f";
+import { createApi, ApiError } from "./api.js?v=20261204f";
+import { icon, star } from "./icons.js?v=20261204f";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -1324,9 +1324,18 @@ async function vInbox(main) {
           const form = card.querySelector(".comm-edit");
           form.addEventListener("submit", async (ev) => {
             ev.preventDefault();
-            const r = await load(() => api.updateComm(c.id, { subject: form.querySelector(".ce-subject").value, body: form.querySelector(".ce-body").value }));
-            card.querySelector(".msg").textContent = r.error ? r.error : t().common.saved;
-            if (!r.error) setTimeout(render, 600);
+            const note = card.querySelector(".msg");
+            const btn = form.querySelector("button[type=submit]");
+            btn.disabled = true;
+            try {
+              await api.updateComm(c.id, { subject: form.querySelector(".ce-subject").value, body: form.querySelector(".ce-body").value });
+              note.textContent = t().common.saved;
+              setTimeout(render, 600);
+            } catch (e) {
+              note.textContent = (e instanceof ApiError && e.code === "NO_PROJECT") ? d.noProjectDraft
+                : (e instanceof ApiError ? e.message : t().state.error);
+              btn.disabled = false;
+            }
           });
           eb.disabled = true;
         });
