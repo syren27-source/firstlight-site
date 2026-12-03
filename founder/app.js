@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261203b";
-import { createApi, ApiError } from "./api.js?v=20261203b";
-import { icon, star } from "./icons.js?v=20261203b";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261203c";
+import { createApi, ApiError } from "./api.js?v=20261203c";
+import { icon, star } from "./icons.js?v=20261203c";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -576,27 +576,107 @@ async function vWork(main) {
     }
     const tasks = tr.data?.tasks ?? [];
     host.appendChild(el(`<section class="panel"><div class="panel-head"><h2>${esc(d.taskTitle)}</h2><span class="hint">${tasks.length}</span></div>
-      ${tr.error ? stateBox("error", tr.error) : tasks.length === 0 ? `<p class="empty">${esc(t().state.empty)}</p>` : `<ul class="list">${tasks.map((k) => `<li><a class="grow rowlink" href="#/task/${encodeURIComponent(pid + "|" + k.id)}"><strong>${esc(k.title)}</strong></a>${taskPill(k.status)}</li>`).join("")}</ul>`}</section>`));
+      <button id="nt-toggle">${esc(d.addTask)}</button>
+      <form id="nt-form" hidden style="margin-top:10px;">
+        <label class="mono">${esc(d.taskName)}</label><input id="nt-title" required maxlength="300">
+        <label class="mono">${esc(d.taskDesc)}</label><textarea id="nt-desc" rows="2" maxlength="4000"></textarea>
+        <div class="grid col2"><div><label class="mono">${esc(d.taskPrio)}</label><input id="nt-prio" type="number" min="0" max="100" value="50"></div>
+        <div><label class="mono">${esc(d.taskDue)}</label><input id="nt-due" type="date"></div></div>
+        <button class="primary" type="submit">${esc(t().common.save)}</button> <span class="dimtext" id="nt-msg" role="status"></span>
+      </form>
+      <div id="task-list" style="margin-top:10px;">
+      ${tr.error ? stateBox("error", tr.error) : tasks.length === 0 ? `<p class="empty">${esc(t().state.empty)}</p>` : `<ul class="list">${tasks.map((k) => `<li><a class="grow rowlink" href="#/task/${encodeURIComponent(pid + "|" + k.id)}"><strong>${esc(k.title)}</strong></a>${taskPill(k.status)}</li>`).join("")}</ul>`}
+      </div></section>`));
+    const ntForm = host.querySelector("#nt-form");
+    host.querySelector("#nt-toggle").addEventListener("click", () => { ntForm.hidden = !ntForm.hidden; });
+    ntForm.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const msg = host.querySelector("#nt-msg");
+      const due = host.querySelector("#nt-due").value;
+      const r2 = await load(() => api.createTask(pid, {
+        title: host.querySelector("#nt-title").value,
+        description: host.querySelector("#nt-desc").value || undefined,
+        priority: Number(host.querySelector("#nt-prio").value),
+        ...(due ? { dueAt: new Date(due + "T00:00:00Z").toISOString() } : {})
+      }));
+      if (r2.error) msg.textContent = r2.error; else { msg.textContent = t().common.saved; setTimeout(() => showAll(pid), 500); }
+    });
   }
   sel.querySelector("select").addEventListener("change", (ev) => showAll(ev.target.value));
   await showAll(r.data.projects[0].id);
 }
 
+const TASK_NEXT = {
+  DRAFT: ["READY", "CANCELLED"], READY: ["ASSIGNED", "CANCELLED"],
+  ASSIGNED: ["IN_PROGRESS", "READY", "BLOCKED", "CANCELLED"],
+  IN_PROGRESS: ["BLOCKED", "QA_PENDING", "FAILED", "CANCELLED"],
+  BLOCKED: ["READY", "ASSIGNED", "CANCELLED"],
+  QA_PENDING: ["IN_PROGRESS", "SECURITY_PENDING", "APPROVAL_PENDING", "FAILED"],
+  SECURITY_PENDING: ["IN_PROGRESS", "APPROVAL_PENDING", "FAILED"],
+  APPROVAL_PENDING: ["IN_PROGRESS", "COMPLETED", "FAILED"],
+  COMPLETED: [], FAILED: [], CANCELLED: []
+};
+
 async function vTaskDetail(main, param) {
   const d = t().task;
   const [pid, tid] = String(param ?? "").split("|");
   const back = `<a class="back" href="#/work">${icon("work")}<span>${esc(d.back)}</span></a>`;
-  const [tr, pr] = await Promise.all([load(() => api.tasks(pid)), load(() => api.projects())]);
+  const [tr, pr, mr, ar] = await Promise.all([load(() => api.tasks(pid)), load(() => api.projects()), load(() => api.members()), load(() => api.agents())]);
   if (tr.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", tr.error))); return; }
   const task = (tr.data.tasks ?? []).find((k) => k.id === tid);
   if (!task) { main.innerHTML = back; main.appendChild(el(stateBox("info", t().state.empty))); return; }
   const proj = (pr.data?.projects ?? []).find((p) => p.id === pid);
+  const people = (mr.data?.members ?? []).map((m2) => ({ id: m2.humanIdentityId, actorType: "HUMAN", name: m2.name }));
+  const agents = (ar.data?.agents ?? []).filter((a) => a.status === "ACTIVE").map((a) => ({ id: a.id, actorType: "AGENT", name: a.name }));
+  const targets = [...people, ...agents];
+  const nameOf = {}; for (const tg of targets) nameOf[tg.id] = tg.name;
+  const assignments = (task.assignments ?? []);
+  const nexts = TASK_NEXT[task.status] ?? [];
+  const finished = task.status === "COMPLETED" || task.status === "CANCELLED" || task.status === "FAILED";
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(task.title)}</h1><p class="sub">${esc(proj?.name ?? pid)}</p></div>
     <div class="grid col2">
-      <section class="panel"><div class="panel-head"><h2>${esc(d.status)}</h2></div>${taskPill(task.status)}</section>
-      <section class="panel"><div class="panel-head"><h2>${esc(d.history)}</h2></div><p class="empty">${esc(d.noHistory)}</p></section>
-    </div>`;
+      <section class="panel"><div class="panel-head"><h2>${esc(d.status)}</h2></div>
+        <div style="margin-bottom:10px;">${taskPill(task.status)}</div>
+        ${nexts.length === 0 ? "" : `<div class="row" style="gap:8px;flex-wrap:wrap;">${nexts.map((s) => `<button data-st="${s}" class="${s === "CANCELLED" ? "" : ""}">${esc(t().taskStatus[s] ?? s)}</button>`).join("")}</div>`}
+        <div class="dimtext" id="td-msg" role="status"></div></section>
+      <section class="panel"><div class="panel-head"><h2>${esc(d.assignees)}</h2></div>
+        ${assignments.length === 0 ? `<p class="empty">${esc(d.noAssignees)}</p>` : `<ul class="list">${assignments.map((a) => `<li><span class="grow">${esc(nameOf[a.identityId] ?? a.identityId)}</span><span class="mono small">${esc(a.actorType)}</span><button data-un="${esc(a.identityId)}">${esc(d.unassign)}</button></li>`).join("")}</ul>`}
+        ${finished || targets.length === 0 ? "" : `<div class="row" style="gap:8px;margin-top:8px;"><select id="td-who" class="grow">${targets.map((tg) => `<option value="${esc(tg.id)}|${tg.actorType}">${esc(tg.name)} (${tg.actorType === "AGENT" ? esc(d.agentKind) : esc(d.humanKind)})</option>`).join("")}</select><button id="td-assign">${esc(d.assign)}</button></div>`}
+      </section>
+    </div>
+    ${finished ? "" : `<section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(t().common.edit)}</h2></div>
+      <form id="td-form">
+        <label class="mono">${esc(t().work.taskName)}</label><input id="td-title" required maxlength="300" value="${esc(task.title ?? "")}">
+        <label class="mono">${esc(t().work.taskDesc)}</label><textarea id="td-desc" rows="3" maxlength="4000">${esc(task.description ?? "")}</textarea>
+        <label class="mono">${esc(t().work.taskPrio)}</label><input id="td-prio" type="number" min="0" max="100" value="${task.priority ?? 50}">
+        <button class="primary" type="submit">${esc(t().common.save)}</button>
+      </form></section>`}`;
+  const msg = main.querySelector("#td-msg");
+  main.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    const r = await load(() => api.taskStatus(tid, b.dataset.st));
+    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vTaskDetail(main, param);
+  }));
+  main.querySelectorAll("[data-un]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    const r = await load(() => api.unassignTask(tid, b.dataset.un));
+    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vTaskDetail(main, param);
+  }));
+  main.querySelector("#td-assign")?.addEventListener("click", async () => {
+    const [identityId, actorType] = main.querySelector("#td-who").value.split("|");
+    const r = await load(() => api.assignTask(tid, identityId, actorType));
+    if (r.error) msg.textContent = r.error; else vTaskDetail(main, param);
+  });
+  main.querySelector("#td-form")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = await load(() => api.updateTask(tid, {
+      title: main.querySelector("#td-title").value,
+      description: main.querySelector("#td-desc").value || null,
+      priority: Number(main.querySelector("#td-prio").value)
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vTaskDetail(main, param), 500); }
+  });
 }
 
 const LEAD_PILL = { NEW: "info", CONTACTED: "warn", QUALIFIED: "warn", CONVERTED: "ok", LOST: "bad" };
