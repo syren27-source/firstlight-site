@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261203a";
-import { createApi, ApiError } from "./api.js?v=20261203a";
-import { icon, star } from "./icons.js?v=20261203a";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261203b";
+import { createApi, ApiError } from "./api.js?v=20261203b";
+import { icon, star } from "./icons.js?v=20261203b";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -629,6 +629,52 @@ async function vCrm(main) {
     <div class="kpi"><div class="kpi-n">${conv}</div><div class="kpi-l">${esc(d.convK)}</div></div>
     <div class="kpi"><div class="kpi-n">${cr.error ? "-" : clients.length}</div><div class="kpi-l">${esc(t().customer.clientKind)}</div></div>
   </div>`));
+  const formPanel = el(`<section class="panel" style="margin-bottom:14px;"><div class="row" style="gap:8px;">
+    <button id="cf-lead">${esc(d.addLead)}</button><button id="cf-client">${esc(d.addClient)}</button><span class="dimtext" id="cf-msg" role="status"></span></div>
+    <form id="cf-lead-form" hidden style="margin-top:10px;">
+      <label class="mono">${esc(d.leadName)}</label><input id="cl-name" required maxlength="200">
+      <div class="grid col2"><div><label class="mono">${esc(d.channel)}</label><select id="cl-channel">${Object.keys(t().chan).map((c) => `<option value="${c}">${esc(t().chan[c])}</option>`).join("")}</select></div>
+      <div><label class="mono">${esc(d.source)}</label><input id="cl-source" maxlength="200"></div></div>
+      <div class="grid col2"><div><label class="mono">${esc(d.phone)}</label><input id="cl-phone" maxlength="40" dir="ltr"></div>
+      <div><label class="mono">${esc(d.email)}</label><input id="cl-email" type="email" maxlength="320" dir="ltr"></div></div>
+      <button class="primary" type="submit">${esc(t().common.save)}</button>
+    </form>
+    <form id="cf-client-form" hidden style="margin-top:10px;">
+      <label class="mono">${esc(d.clientName)}</label><input id="cc-name" required maxlength="200">
+      <div class="grid col2"><div><label class="mono">${esc(d.phone)}</label><input id="cc-phone" maxlength="40" dir="ltr"></div>
+      <div><label class="mono">${esc(d.email)}</label><input id="cc-email" type="email" maxlength="320" dir="ltr"></div></div>
+      <label class="mono">${esc(t().customer.country)}</label><input id="cc-country" maxlength="2" dir="ltr" placeholder="EG">
+      <button class="primary" type="submit">${esc(t().common.save)}</button>
+    </form></section>`);
+  main.appendChild(formPanel);
+  const msg = formPanel.querySelector("#cf-msg");
+  const leadForm = formPanel.querySelector("#cf-lead-form");
+  const clientForm = formPanel.querySelector("#cf-client-form");
+  formPanel.querySelector("#cf-lead").addEventListener("click", () => { leadForm.hidden = !leadForm.hidden; clientForm.hidden = true; });
+  formPanel.querySelector("#cf-client").addEventListener("click", () => { clientForm.hidden = !clientForm.hidden; leadForm.hidden = true; });
+  leadForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    msg.textContent = "";
+    const r = await load(() => api.createLead({
+      clientName: formPanel.querySelector("#cl-name").value,
+      channel: formPanel.querySelector("#cl-channel").value,
+      source: formPanel.querySelector("#cl-source").value || undefined,
+      phone: formPanel.querySelector("#cl-phone").value || undefined,
+      email: formPanel.querySelector("#cl-email").value || undefined
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCrm(main), 500); }
+  });
+  clientForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    msg.textContent = "";
+    const r = await load(() => api.createClient({
+      name: formPanel.querySelector("#cc-name").value,
+      phone: formPanel.querySelector("#cc-phone").value || undefined,
+      email: formPanel.querySelector("#cc-email").value || undefined,
+      countryCode: formPanel.querySelector("#cc-country").value || undefined
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCrm(main), 500); }
+  });
   if (leads.length === 0) { main.appendChild(el(stateBox("info", t().state.empty))); return; }
   main.appendChild(el(`<section class="panel"><div class="panel-head"><h2>${esc(d.title)}</h2></div>
     <table><thead><tr><th>${esc(d.name)}</th><th>${esc(d.channel)}</th><th>${esc(d.status)}</th><th></th></tr></thead>
@@ -656,15 +702,136 @@ async function vCustomerDetail(main, id) {
         </dl></section>
       <section class="panel"><div class="panel-head"><h2>${esc(d.projects)}</h2><span class="hint">${projects.length}</span></div>
         ${projects.length === 0 ? `<p class="empty">${esc(d.noProjects)}</p>` : `<ul class="list">${projects.map((p) => `<li><a class="grow rowlink" href="#/project/${encodeURIComponent(p.id)}"><strong>${esc(p.name)}</strong><span class="meta">${esc(serviceL(p.serviceCategory))}</span></a>${projectPill(p.status)}</li>`).join("")}</ul>`}</section>
-    </div>`;
+    </div>
+    <section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(t().common.actions)}</h2></div><div id="cust-actions"></div></section>`;
+  const act = main.querySelector("#cust-actions");
+  if (lead) renderLeadActions(main, act, lead);
+  else renderClientEdit(main, act, client);
+}
+
+const LEAD_NEXT = { NEW: ["REVIEWING", "CONTACTED", "DISQUALIFIED"], REVIEWING: ["NEW", "CONTACTED", "DISQUALIFIED"], CONTACTED: ["QUALIFIED", "DISQUALIFIED"], QUALIFIED: ["DISQUALIFIED"], DISQUALIFIED: ["NEW"], CONVERTED: [] };
+
+function renderLeadActions(main, act, lead) {
+  const d = t().customer;
+  const nexts = LEAD_NEXT[lead.status] ?? [];
+  act.innerHTML = `
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      ${nexts.map((s) => `<button data-st="${s}">${esc(t().leadStatus[s] ?? s)}</button>`).join("")}
+      ${lead.status !== "CONVERTED" && lead.status !== "DISQUALIFIED" ? `<button class="primary" id="la-convert">${esc(d.convert)}</button>` : ""}
+      <button id="la-edit">${esc(t().common.edit)}</button>
+      <span class="dimtext" id="la-msg" role="status"></span>
+    </div>
+    <form id="la-note"><label class="mono">${esc(d.addNote)}</label>
+      <div class="row" style="gap:8px;"><input class="grow" id="la-note-text" maxlength="4000" placeholder="${esc(d.notePh)}"><button type="submit">${esc(t().common.save)}</button></div>
+    </form>
+    <form id="la-edit-form" hidden style="margin-top:10px;">
+      <label class="mono">${esc(t().crm.leadName)}</label><input id="le-name" required maxlength="200">
+      <div class="grid col2"><div><label class="mono">${esc(t().crm.phone)}</label><input id="le-phone" maxlength="40" dir="ltr"></div>
+      <div><label class="mono">${esc(t().crm.email)}</label><input id="le-email" type="email" maxlength="320" dir="ltr"></div></div>
+      <label class="mono">${esc(t().crm.source)}</label><input id="le-source" maxlength="200">
+      <button class="primary" type="submit">${esc(t().common.save)}</button>
+    </form>`;
+  const msg = act.querySelector("#la-msg");
+  act.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    const r = await load(() => api.leadStatus(lead.id, b.dataset.st));
+    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vCustomerDetail(main, lead.id);
+  }));
+  act.querySelector("#la-convert")?.addEventListener("click", async (ev) => {
+    if (!confirm(d.convertQ)) return;
+    ev.target.disabled = true;
+    const r = await load(() => api.leadConvert(lead.id));
+    if (r.error) { msg.textContent = r.error; ev.target.disabled = false; } else { msg.textContent = t().crm.converted; setTimeout(() => vCustomerDetail(main, lead.id), 600); }
+  });
+  act.querySelector("#la-note").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const inp = act.querySelector("#la-note-text");
+    if (!inp.value.trim()) return;
+    const r = await load(() => api.leadNote(lead.id, inp.value.trim()));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; inp.value = ""; }
+  });
+  const editForm = act.querySelector("#la-edit-form");
+  act.querySelector("#la-edit").addEventListener("click", async () => {
+    if (!editForm.hidden) { editForm.hidden = true; return; }
+    const r = await load(() => api.lead(lead.id));
+    if (r.error) { msg.textContent = r.error; return; }
+    editForm.querySelector("#le-name").value = r.data.clientName ?? "";
+    editForm.querySelector("#le-phone").value = r.data.phone ?? "";
+    editForm.querySelector("#le-email").value = r.data.email ?? "";
+    editForm.querySelector("#le-source").value = r.data.source ?? "";
+    editForm.hidden = false;
+  });
+  editForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = await load(() => api.updateLead(lead.id, {
+      clientName: editForm.querySelector("#le-name").value,
+      phone: editForm.querySelector("#le-phone").value || null,
+      email: editForm.querySelector("#le-email").value || null,
+      source: editForm.querySelector("#le-source").value || null
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCustomerDetail(main, lead.id), 500); }
+  });
+}
+
+function renderClientEdit(main, act, client) {
+  const d = t().customer;
+  act.innerHTML = `
+    <div class="row" style="gap:8px;margin-bottom:12px;"><button id="ce-toggle">${esc(t().common.edit)}</button><span class="dimtext" id="ce-msg" role="status"></span></div>
+    <form id="ce-form" hidden>
+      <label class="mono">${esc(t().crm.clientName)}</label><input id="ce-name" required maxlength="200" value="${esc(client.name ?? "")}">
+      <label class="mono">${esc(d.legalName)}</label><input id="ce-legal" maxlength="300" value="${esc(client.legalName ?? "")}">
+      <div class="grid col2"><div><label class="mono">${esc(t().crm.phone)}</label><input id="ce-phone" maxlength="40" dir="ltr" value="${esc(client.phone ?? "")}"></div>
+      <div><label class="mono">${esc(t().crm.email)}</label><input id="ce-email" type="email" maxlength="320" dir="ltr" value="${esc(client.email ?? "")}"></div></div>
+      <label class="mono">${esc(d.country)}</label><input id="ce-country" maxlength="2" dir="ltr" value="${esc(client.countryCode ?? "")}">
+      <button class="primary" type="submit">${esc(t().common.save)}</button>
+    </form>`;
+  const msg = act.querySelector("#ce-msg");
+  const form = act.querySelector("#ce-form");
+  act.querySelector("#ce-toggle").addEventListener("click", () => { form.hidden = !form.hidden; });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const r = await load(() => api.updateClient(client.id, {
+      name: form.querySelector("#ce-name").value,
+      legalName: form.querySelector("#ce-legal").value || null,
+      phone: form.querySelector("#ce-phone").value || null,
+      email: form.querySelector("#ce-email").value || null,
+      countryCode: form.querySelector("#ce-country").value || null
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCustomerDetail(main, client.id), 500); }
+  });
 }
 
 async function vProjects(main) {
   const d = t().projects;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(t().common.status)}</p></div>`;
-  const r = await load(() => api.projects());
+  const [r, cr] = await Promise.all([load(() => api.projects()), load(() => api.clients())]);
   if (r.error) { main.appendChild(el(stateBox("error", r.error))); return; }
   const list = r.data.projects ?? [];
+  const clients = cr.data?.clients ?? [];
+  const addPanel = el(`<section class="panel" style="margin-bottom:14px;"><div class="row" style="gap:8px;">
+    <button id="np-toggle">${esc(d.addProject)}</button><span class="dimtext" id="np-msg" role="status"></span></div>
+    <form id="np-form" hidden style="margin-top:10px;">
+      <label class="mono">${esc(d.projName)}</label><input id="np-name" required maxlength="200">
+      <label class="mono">${esc(d.client)}</label><select id="np-client" required>${clients.length === 0 ? `<option value="" disabled selected>${esc(t().state.empty)}</option>` : clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+      <div class="grid col2"><div><label class="mono">${esc(d.service)}</label><select id="np-service">${["WEBSITE_DEVELOPMENT", "ECOMMERCE_DEVELOPMENT", "WEBSITE_ENHANCEMENT"].map((s) => `<option value="${s}">${esc(serviceL(s))}</option>`).join("")}</select></div>
+      <div><label class="mono">${esc(d.infra)}</label><select id="np-infra">${["CLIENT_OWNED", "STUDIO_ARRANGED_CLIENT_PAID", "STUDIO_MANAGED_CONTRACTED"].map((s) => `<option value="${s}">${esc(t().infra[s] ?? s)}</option>`).join("")}</select></div></div>
+      <button class="primary" type="submit" ${clients.length === 0 ? "disabled" : ""}>${esc(t().common.save)}</button>
+      ${clients.length === 0 ? `<p class="dimtext">${esc(d.needClient)}</p>` : ""}
+    </form></section>`);
+  main.appendChild(addPanel);
+  const npForm = addPanel.querySelector("#np-form");
+  addPanel.querySelector("#np-toggle").addEventListener("click", () => { npForm.hidden = !npForm.hidden; });
+  npForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = addPanel.querySelector("#np-msg");
+    const r2 = await load(() => api.createProject({
+      name: addPanel.querySelector("#np-name").value,
+      clientId: addPanel.querySelector("#np-client").value,
+      serviceCategory: addPanel.querySelector("#np-service").value,
+      infrastructureArrangement: addPanel.querySelector("#np-infra").value
+    }));
+    if (r2.error) msg.textContent = r2.error; else { msg.textContent = t().common.saved; setTimeout(() => vProjects(main), 500); }
+  });
   if (list.length === 0) { main.appendChild(el(stateBox("info", t().state.empty))); return; }
   main.appendChild(el(`<div class="grid k3">${list.map((p) => `<a class="panel projcard" href="#/project/${encodeURIComponent(p.id)}">
       <div class="row spread"><strong>${esc(p.name)}</strong>${projectPill(p.status)}</div>
@@ -689,7 +856,14 @@ async function vProjectDetail(main, id) {
   const brief = ctx.data?.context?.brief ?? null;
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(p.name)}</h1><p class="sub">${esc(p.client?.name ?? p.clientId ?? "")} · ${esc(serviceL(p.serviceCategory))}</p></div>
-    <div class="row spread" style="margin-bottom:14px;">${projectPill(p.status)}<a class="cta small" href="#/delivery/${encodeURIComponent(id)}">${icon("files")}<span>${esc(d.delivery)}</span></a></div>
+    <div class="row spread" style="margin-bottom:14px;">${projectPill(p.status)}<span><button id="pe-toggle">${esc(t().common.edit)}</button> <a class="cta small" href="#/delivery/${encodeURIComponent(id)}">${icon("files")}<span>${esc(d.delivery)}</span></a></span></div>
+    <section class="panel" id="pe-panel" hidden style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(t().common.edit)}</h2><span class="dimtext" id="pe-msg" role="status"></span></div>
+      <form id="pe-form">
+        <label class="mono">${esc(t().projects.projName)}</label><input id="pe-name" required maxlength="200" value="${esc(p.name ?? "")}">
+        <div class="grid col2"><div><label class="mono">${esc(t().projects.service)}</label><select id="pe-service">${["WEBSITE_DEVELOPMENT", "ECOMMERCE_DEVELOPMENT", "WEBSITE_ENHANCEMENT"].map((s) => `<option value="${s}" ${p.serviceCategory === s ? "selected" : ""}>${esc(serviceL(s))}</option>`).join("")}</select></div>
+        <div><label class="mono">${esc(t().projects.infra)}</label><select id="pe-infra">${["CLIENT_OWNED", "STUDIO_ARRANGED_CLIENT_PAID", "STUDIO_MANAGED_CONTRACTED"].map((s) => `<option value="${s}" ${p.infrastructureArrangement === s ? "selected" : ""}>${esc(t().infra[s] ?? s)}</option>`).join("")}</select></div></div>
+        <button class="primary" type="submit">${esc(t().common.save)}</button>
+      </form></section>
     <div class="grid col2">
       <section class="panel"><div class="panel-head"><h2>${esc(d.brief)}</h2></div>
         ${brief ? `<p class="body">${esc(brief)}</p>` : `<p class="empty">${esc(d.noBrief)}</p>`}</section>
@@ -702,6 +876,18 @@ async function vProjectDetail(main, id) {
       <section class="panel"><div class="panel-head"><h2>${esc(d.files)}</h2><span class="hint">${files.length}</span></div>
         ${fr.error ? stateBox("error", fr.error) : files.length === 0 ? `<p class="empty">${esc(d.noFiles)}</p>` : `<ul class="list">${files.map((f) => `<li><span class="grow"><strong class="mono">${esc(f.name)}</strong><span class="meta">v${f.version ?? 1} · ${esc(fmtBytes(f.sizeBytes))}</span></span>${f.deliveredAt ? pill("ok", t().delivery.delivered) : pill("info", t().delivery.pending)}</li>`).join("")}</ul>`}</section>
     </div>`;
+  const pePanel = main.querySelector("#pe-panel");
+  main.querySelector("#pe-toggle").addEventListener("click", () => { pePanel.hidden = !pePanel.hidden; });
+  main.querySelector("#pe-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = main.querySelector("#pe-msg");
+    const r = await load(() => api.updateProject(id, {
+      name: main.querySelector("#pe-name").value,
+      serviceCategory: main.querySelector("#pe-service").value,
+      infrastructureArrangement: main.querySelector("#pe-infra").value
+    }));
+    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vProjectDetail(main, id), 500); }
+  });
 }
 
 async function vDelivery(main, param) {
