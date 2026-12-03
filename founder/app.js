@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204d";
-import { createApi, ApiError } from "./api.js?v=20261204d";
-import { icon, star } from "./icons.js?v=20261204d";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204e";
+import { createApi, ApiError } from "./api.js?v=20261204e";
+import { icon, star } from "./icons.js?v=20261204e";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -1201,11 +1201,9 @@ function showApprovalNeeded(main, quoteId, to) {
     ev.target.disabled = true;
     const msg = box.querySelector("#ap-msg");
     try {
-      const req = await api.createApproval({
-        kind: "FOUNDER", scope: "PRICING", title: d.approvalTitle, description: d.approvalDesc,
-        payload: { quoteId }
-      });
-      await api.decide(req.id, true, d.approvalReason);
+      const req = await api.finQuoteApprovalRequest(quoteId);
+      if (!req.requestId) { await api.finQuoteStatus(quoteId, to); await vQuote(main); return; }
+      await api.decide(req.requestId, true, d.approvalReason);
       await api.finQuoteStatus(quoteId, to);
       await vQuote(main);
     } catch (e) {

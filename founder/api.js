@@ -89,6 +89,7 @@ export function createApi(base, getTenantId) {
     finQuotes: () => call("GET", "/api/finance/quotes"),
     finCreateQuote: (b) => call("POST", "/api/finance/quotes", b),
     finQuoteStatus: (id, status) => call("POST", `/api/finance/quotes/${encodeURIComponent(id)}/status`, { status }),
+    finQuoteApprovalRequest: (id) => call("POST", `/api/finance/quotes/${encodeURIComponent(id)}/approval-request`, {}),
     finInvoices: () => call("GET", "/api/finance/invoices"),
     finCreateInvoice: (b) => call("POST", "/api/finance/invoices", b),
     finIssue: (id) => call("POST", `/api/finance/invoices/${encodeURIComponent(id)}/issue`, {}),
