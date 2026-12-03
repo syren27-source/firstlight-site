@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204b";
-import { createApi, ApiError } from "./api.js?v=20261204b";
-import { icon, star } from "./icons.js?v=20261204b";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204c";
+import { createApi, ApiError } from "./api.js?v=20261204c";
+import { icon, star } from "./icons.js?v=20261204c";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -583,6 +583,7 @@ async function vAgentDetail(main, id) {
     } catch (e) {
       note.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff
         : (e instanceof ApiError && e.code === "NOT_READY") ? d.chatNeedsApproval
+        : (e instanceof ApiError && e.code === "QUOTA_EXHAUSTED") ? d.quotaStop
         : (e instanceof ApiError ? e.message : t().state.error);
       btn.disabled = false; input.disabled = false;
     }
