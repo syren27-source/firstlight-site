@@ -34,7 +34,7 @@ form{display:grid;gap:16px;max-width:540px}label{font:12px system-ui,sans-serif;
 footer{background:var(--bg3);padding:64px 0 32px;font:14px/1.9 system-ui,sans-serif;color:var(--mut)}footer .w{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}footer b{color:var(--ink);font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:12px}.note{font-size:13px;padding-top:28px}
 .wine .eyebrow{color:var(--ink)}
 .quote{font-size:clamp(28px,3.4vw,46px);line-height:1.25;font-weight:300;max-width:20ch}
-html.js .rv{opacity:0;transform:translateY(26px);transition:opacity 1.4s var(--ease),transform 1.4s var(--ease)}html.js .rv.in{opacity:1;transform:none}
+@keyframes rvUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}html.js .rv.in{animation:rvUp 1.4s var(--ease) both}
 body{animation:fin .9s var(--ease) both}body.out{opacity:0;transition:opacity .35s ease}@keyframes fin{from{opacity:0}to{opacity:1}}
 .spec{width:100%;border-collapse:collapse;font:15px system-ui,sans-serif;margin:18px 0}.spec td,.spec th{padding:11px 0;border-bottom:1px solid var(--line);text-align:start}.spec th{color:var(--mut);font-weight:400;width:45%}
 .plan{background:var(--bg2);padding:24px;margin:26px 0}.plan svg{width:100%;height:auto;display:block}.plan figcaption{font:12px system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:10px}

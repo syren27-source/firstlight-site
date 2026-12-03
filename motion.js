@@ -7,7 +7,7 @@
   els.forEach(function(e,i){e.classList.add('rv');});
   if(rm||!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});}
   else{
-    var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){var t=x.target;var k=[].indexOf.call(t.parentNode.children,t);t.style.transitionDelay=Math.min(k,5)*90+'ms';t.classList.add('in');o.unobserve(t)}})},{threshold:.1,rootMargin:'0px 0px -6% 0px'});
+    var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){var t=x.target;var k=[].indexOf.call(t.parentNode.children,t);t.style.animationDelay=Math.min(k,5)*90+'ms';t.classList.add('in');o.unobserve(t)}})},{threshold:.1,rootMargin:'0px 0px -6% 0px'});
     els.forEach(function(e){o.observe(e)});
   }
   // page transition

@@ -34,7 +34,7 @@ form{display:grid;gap:16px;max-width:540px}label{font:12px system-ui,sans-serif;
 footer{background:var(--bg3);padding:64px 0 32px;font:14px/1.9 system-ui,sans-serif;color:var(--mut)}footer .w{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}footer b{color:var(--ink);font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:12px}.note{font-size:13px;padding-top:28px}
 .wine .eyebrow{color:var(--ink)}
 .quote{font-size:clamp(28px,3.4vw,46px);line-height:1.25;font-weight:300;max-width:20ch}
-html.js .rv{opacity:0;transform:translateY(26px);transition:opacity 1.4s var(--ease),transform 1.4s var(--ease)}html.js .rv.in{opacity:1;transform:none}
+@keyframes rvUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}html.js .rv.in{animation:rvUp 1.4s var(--ease) both}
 body{animation:fin .9s var(--ease) both}body.out{opacity:0;transition:opacity .35s ease}@keyframes fin{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html.js .rv{opacity:1;transform:none}.gal .stage img{transform:none}}
 @media(max-width:800px){.hero,.pdp,.two{grid-template-columns:1fr;gap:32px}.hero{padding-top:40px}.grid,.grid.c3{grid-template-columns:1fr 1fr;gap:16px}footer .w{grid-template-columns:1fr}.two img{height:380px}.sec{padding-top:56px;padding-bottom:56px}nav{gap:18px}}

@@ -116,8 +116,8 @@ input,textarea,select{ border-radius:2px !important; }
 .enter{margin:8px 0 28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}.cta.big{padding:18px 34px;font-size:1.05rem}
 /* motion: slow, weighted */
 :root{--ease:cubic-bezier(.16,1,.3,1)}
-html.mo .rv{opacity:0;transform:translateY(22px);transition:opacity 1.3s var(--ease),transform 1.3s var(--ease)}
-html.mo .rv.in{opacity:1;transform:none}
+@keyframes rvUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+html.mo .rv.in{animation:rvUp 1.3s var(--ease) both}
 body{animation:fl-in .9s var(--ease) both}
 html.leaving body{opacity:0;transition:opacity .3s ease}
 @keyframes fl-in{from{opacity:0}to{opacity:1}}
