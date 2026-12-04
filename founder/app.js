@@ -1,6 +1,6 @@
-import { STR, t, getLang, setLang } from "./i18n.js?v=20261204f";
-import { createApi, ApiError } from "./api.js?v=20261204f";
-import { icon, star } from "./icons.js?v=20261204f";
+import { STR, t, getLang, setLang } from "./i18n.js?v=20261204g";
+import { createApi, ApiError } from "./api.js?v=20261204g";
+import { icon, star } from "./icons.js?v=20261204g";
 
 const api = createApi(window.FL_API_BASE ?? "", () => sessionStorage.getItem("fl.tenant"));
 
@@ -121,21 +121,13 @@ if (new URLSearchParams(location.search).get("demo") === "1") {
 const app = document.getElementById("app");
 // Sidebar order follows the founder app PDF: the ten original items, then the
 // Files and Activity Log screens the tree now carries, then Settings last.
-const SCREENS = ["dashboard", "team", "work", "crm", "projects", "approvals", "finance", "analytics", "inbox", "files", "activity", "settings"];
+const SCREENS = ["dashboard", "team", "work", "crm", "enquiries", "projects", "approvals", "finance", "analytics", "inbox", "files", "activity", "settings"];
 // Detail and sub-screens are real routes; the sidebar keeps its parent item lit.
-const NAV_PARENT = { agent: "team", task: "work", customer: "crm", project: "projects", delivery: "projects", approval: "approvals", quote: "finance", invoices: "finance", notifications: "inbox", profile: "settings", integrations: "settings" };
+const NAV_PARENT = { agent: "team", task: "work", customer: "crm", enquiry: "enquiries", project: "projects", delivery: "projects", approval: "approvals", quote: "finance", invoices: "finance", notifications: "inbox", profile: "settings", integrations: "settings" };
 
 let me = null;
 
 function el(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; }
-// Older Android WebViews have no crypto.randomUUID; the idempotency key only
-// has to be unique per submission.
-function newKey() {
-  try { if (crypto?.randomUUID) return crypto.randomUUID(); } catch { /* fall through */ }
-  const rnd = () => Math.random().toString(36).slice(2, 10);
-  return `fl-${Date.now().toString(36)}-${rnd()}${rnd()}`;
-}
-
 function esc(v) { return String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function fmtDate(v) { if (!v) return "-"; try { return new Date(v).toLocaleString(getLang() === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch { return String(v); } }
 
@@ -415,40 +407,13 @@ const agentStatusL = (s) => (AGENT_STATUS[s] ? AGENT_STATUS[s][getLang()] ?? s :
 const AGENT_PILL = { APPROVED: "ok", DRAFT: "info", SUSPENDED: "warn", RETIRED: "bad" };
 function agentPill(status) { const s = String(status ?? ""); return pill(AGENT_PILL[s] ?? "info", agentStatusL(s)); }
 
-const STUDIO_ROLES = [
-  { key: "a1_manager", label: { ar: "A1 المنسق", en: "A1 Manager" } },
-  { key: "a2_sales", label: { ar: "A2 المبيعات", en: "A2 Sales" } },
-  { key: "a3_design", label: { ar: "A3 التصميم", en: "A3 Design" } },
-  { key: "a4_delivery", label: { ar: "A4 التسليم", en: "A4 Delivery" } }
-];
-
 async function vTeam(main) {
   const d = t().team;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(t().agent.permissions)} · ${esc(t().agent.activations)}</p></div>`;
   const r = await load(() => api.agents());
   if (r.error) { main.appendChild(el(stateBox("error", r.error))); return; }
   const agents = r.data.agents ?? [];
-  const have = new Set(agents.map((a) => a.stableKey));
-  const missing = STUDIO_ROLES.filter((role) => !have.has(role.key));
-  if (missing.length > 0) {
-    const box = el(`<section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.registerTitle)}</h2></div>
-      <p class="dimtext">${esc(d.registerNote)}</p>
-      <p class="mono">${missing.map((role) => esc(role.label[getLang()] ?? role.label.en)).join(" · ")}</p>
-      <button class="primary" id="reg-agents">${esc(d.registerBtn)}</button> <span class="dimtext" id="reg-msg" role="status"></span></section>`);
-    main.appendChild(box);
-    box.querySelector("#reg-agents").addEventListener("click", async (ev) => {
-      ev.target.disabled = true;
-      const msg = box.querySelector("#reg-msg");
-      msg.textContent = t().state.loading;
-      for (const role of missing) {
-        const rr = await load(() => api.agentRegister(role.key));
-        if (rr.error) { msg.textContent = rr.error; ev.target.disabled = false; return; }
-      }
-      msg.textContent = d.registered;
-      setTimeout(() => vTeam(main), 600);
-    });
-  }
-  if (agents.length === 0) { if (missing.length === 0) main.appendChild(el(stateBox("info", d.empty))); return; }
+  if (agents.length === 0) { main.appendChild(el(stateBox("info", d.empty))); return; }
   const perms = {}; for (const p of r.data.permissions ?? []) perms[p.agentId] = (perms[p.agentId] ?? 0) + 1;
   const acts = {}; for (const a of r.data.activations ?? []) if (a.isActive) acts[a.agentId] = (acts[a.agentId] ?? 0) + 1;
   main.appendChild(el(`<div class="grid k3">${agents.map((a) => `<a class="panel agentcard" href="#/agent/${encodeURIComponent(a.id)}">
@@ -460,134 +425,23 @@ async function vTeam(main) {
 async function vAgentDetail(main, id) {
   const d = t().agent;
   const back = `<a class="back" href="#/team">${icon("team")}<span>${esc(d.back)}</span></a>`;
-  const [ar, pr, xr, cr] = await Promise.all([load(() => api.agents()), load(() => api.projects()), load(() => api.agentActivity(id)), load(() => api.agentChat(id))]);
+  const [ar, pr] = await Promise.all([load(() => api.agents()), load(() => api.projects())]);
   if (ar.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", ar.error))); return; }
   const agent = (ar.data.agents ?? []).find((a) => a.id === id);
   if (!agent) { main.innerHTML = back; main.appendChild(el(stateBox("info", t().state.empty))); return; }
   const perms = (ar.data.permissions ?? []).filter((p) => p.agentId === id);
   const acts = (ar.data.activations ?? []).filter((a) => a.agentId === id);
-  const projects = pr.data?.projects ?? [];
-  const projName = {}; for (const p of projects) projName[p.id] = p.name;
-  const running = acts.some((a) => a.isActive);
-  const chatMsgs = cr.data?.messages ?? [];
-  const chatReady = agent.status === "ACTIVE" && cr.data?.aiAvailable !== false;
-  const chatBody = cr.error
-    ? `<p class="empty">${esc(d.chatOff)}</p>`
-    : chatMsgs.length === 0
-      ? `<p class="empty">${esc(d.chatEmpty)}</p>`
-      : chatMsgs.map((mm) => `<div class="chatmsg ${mm.role === "FOUNDER" ? "me" : "ai"}"><div class="chatbubble">${esc(mm.body)}</div><span class="chatmeta mono">${fmtDate(mm.createdAt)}${mm.model ? ` · ${esc(mm.model)}` : ""}</span></div>`).join("");
+  const projName = {}; for (const p of pr.data?.projects ?? []) projName[p.id] = p.name;
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(agent.name)}</h1><p class="sub">${esc(agent.stableKey)} · ${esc(d.version)} ${agent.version}</p></div>
-    <section class="panel" style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(d.controls)}</h2>${agent.status === "DRAFT" ? pill("info", d.stateDraft) : running ? pill("ok", d.stateRunning) : pill("info", d.statePaused)}</div>
-      <div class="row" style="gap:8px;margin-bottom:12px;">
-        ${agent.status === "DRAFT" ? `<button class="primary" id="ag-approve">${esc(d.approve)}</button>` : running ? `<button id="ag-pause">${esc(d.pause)}</button>` : `<button class="primary" id="ag-resume">${esc(d.resume)}</button>`}
-        <span class="dimtext" id="ag-ctl-msg" role="status"></span>
-      </div>
-      <details class="runbox"><summary class="mono">${esc(d.runSection)}</summary>
-      <form id="ag-instruct">
-        <label class="mono" for="ag-proj">${esc(d.instructProject)}</label>
-        <select id="ag-proj" required>${projects.length === 0 ? `<option value="" disabled selected>${esc(d.noProjectOpt)}</option>` : projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
-        ${projects.length === 0 ? `<p class="dimtext" style="margin:8px 0 0;">${esc(d.noProjectHint)} <a href="#/projects">${esc(d.noProjectLink)}</a></p>` : ""}
-        <label class="mono" for="ag-prompt" style="margin-top:8px;">${esc(d.instructPrompt)}</label>
-        <textarea id="ag-prompt" rows="3" maxlength="32000" required placeholder="${esc(d.instructPh)}"></textarea>
-        <div style="margin-top:8px;"><button class="primary" type="submit" ${projects.length === 0 ? "disabled" : ""}>${esc(d.run)}</button> <span class="dimtext" id="ag-run-msg" role="status"></span></div>
-      </form>
-      </details>
-    </section>
-    <section class="panel" style="margin-bottom:14px;">
-      <div class="panel-head"><h2>${esc(d.chat)}</h2>${chatReady ? pill("ok", d.chatOn) : pill("info", agent.status !== "ACTIVE" ? d.chatNeedsApproval : d.chatOff)}</div>
-      <div id="ag-chat" class="chatthread">${chatBody}</div>
-      <form id="ag-chat-form" style="margin-top:10px;">
-        <textarea id="ag-chat-input" rows="2" maxlength="4000" placeholder="${esc(d.chatPh)}" ${chatReady ? "" : "disabled"}></textarea>
-        <div class="row" style="gap:8px;margin-top:8px;">
-          <button class="primary" type="submit" ${chatReady ? "" : "disabled"}>${esc(d.chatSend)}</button>
-          <span class="dimtext" id="ag-chat-msg" role="status"></span>
-        </div>
-        <p class="dimtext" style="margin:8px 0 0;">${esc(d.chatPrivacy)}</p>
-      </form>
-    </section>
     <div class="grid col2">
       <section class="panel"><div class="panel-head"><h2>${esc(d.permissions)}</h2><span class="hint">${perms.length}</span></div>
         ${perms.length === 0 ? `<p class="empty">${esc(d.noPerms)}</p>` : `<ul class="list">${perms.map((p) => `<li><span class="grow mono">${esc(p.permissionKey)}</span></li>`).join("")}</ul>`}</section>
       <section class="panel"><div class="panel-head"><h2>${esc(d.activations)}</h2></div>
         <div class="row spread" style="margin-bottom:10px;">${agentPill(agent.status)}<span class="mono">${esc(d.model)}: ${esc(agent.modelProfile ?? "-")}</span></div>
-        ${acts.length === 0 ? `<p class="empty">${esc(d.noActs)}</p>` : `<ul class="list">${acts.map((a) => `<li><span class="grow">${esc(projName[a.projectId] ?? d.tenantWide)}</span>${a.isActive ? pill("ok", t().pstatus.ACTIVE) : pill("info", t().pstatus.ON_HOLD)}</li>`).join("")}</ul>`}</section>
+        ${acts.length === 0 ? `<p class="empty">${esc(d.noActs)}</p>` : `<ul class="list">${acts.map((a) => `<li><span class="grow">${esc(projName[a.projectId] ?? a.projectId)}</span>${a.isActive ? pill("ok", t().pstatus.ACTIVE) : pill("info", t().pstatus.ON_HOLD)}</li>`).join("")}</ul>`}</section>
     </div>
-    <section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(d.activity)}</h2></div><div id="ag-feed"></div></section>
     <div class="notice" role="status">${esc(d.gated)}</div>`;
-  const feed = main.querySelector("#ag-feed");
-  if (xr.error) feed.innerHTML = `<p class="empty">${esc(d.feedOff)}</p>`;
-  else {
-    const execs = xr.data.executions ?? [];
-    const logs = xr.data.logs ?? [];
-    if (execs.length === 0 && logs.length === 0) feed.innerHTML = `<p class="empty">${esc(d.noActivity)}</p>`;
-    else {
-      const logList = logs.map((l) => `<li><span class="grow"><span class="mono">${esc(l.eventType)}</span> <span class="dimtext">${esc(projName[(execs.find((e) => e.id === l.executionId) ?? {}).projectId] ?? "")}</span></span><span class="mono">${fmtDate(l.createdAt)}</span></li>`).join("");
-      const execList = execs.map((e) => `<li><span class="grow"><span class="mono">${esc(projName[e.projectId] ?? e.projectId)}</span>${e.taskId ? ` <span class="dimtext mono">${esc(e.taskId)}</span>` : ""}</span>${jobPill(e.status)}<span class="mono">${fmtDate(e.startedAt ?? e.completedAt)}</span></li>`).join("");
-      feed.innerHTML = `${execs.length > 0 ? `<h3 class="mono">${esc(d.runs)}</h3><ul class="list">${execList}</ul>` : ""}${logs.length > 0 ? `<h3 class="mono" style="margin-top:10px;">${esc(d.events)}</h3><ul class="list">${logList}</ul>` : ""}`;
-    }
-  }
-  const ctlMsg = main.querySelector("#ag-ctl-msg");
-  main.querySelector("#ag-approve")?.addEventListener("click", async (ev) => {
-    ev.target.disabled = true;
-    const r = await load(() => api.agentApprove(id));
-    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
-    else vAgentDetail(main, id);
-  });
-  main.querySelector("#ag-pause")?.addEventListener("click", async (ev) => {
-    ev.target.disabled = true;
-    const r = await load(() => api.agentPause(id, "founder pause from app"));
-    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
-    else vAgentDetail(main, id);
-  });
-  main.querySelector("#ag-resume")?.addEventListener("click", async (ev) => {
-    ev.target.disabled = true;
-    const r = await load(() => api.agentResume(id));
-    if (r.error) { ctlMsg.textContent = r.error; ev.target.disabled = false; }
-    else vAgentDetail(main, id);
-  });
-  main.querySelector("#ag-instruct")?.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const msg = main.querySelector("#ag-run-msg");
-    const btn = ev.target.querySelector("button[type=submit]");
-    btn.disabled = true;
-    msg.textContent = "";
-    try {
-      await api.agentRun({
-        agentId: id,
-        projectId: main.querySelector("#ag-proj").value,
-        taskClass: "founder_instruction",
-        prompt: main.querySelector("#ag-prompt").value,
-        idempotencyKey: newKey()
-      });
-      msg.textContent = d.runStarted;
-      setTimeout(() => vAgentDetail(main, id), 600);
-    } catch (e) {
-      msg.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff : (e instanceof ApiError ? e.message : t().state.error);
-      btn.disabled = false;
-    }
-  });
-  const chatBox = main.querySelector("#ag-chat");
-  if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-  main.querySelector("#ag-chat-form")?.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const note = main.querySelector("#ag-chat-msg");
-    const input = main.querySelector("#ag-chat-input");
-    const btn = ev.target.querySelector("button[type=submit]");
-    const text = input.value.trim();
-    if (!text) return;
-    btn.disabled = true; input.disabled = true; note.textContent = d.chatThinking;
-    try {
-      await api.agentChatSend(id, text);
-      vAgentDetail(main, id);
-    } catch (e) {
-      note.textContent = (e instanceof ApiError && e.code === "AI_UNAVAILABLE") ? d.aiOff
-        : (e instanceof ApiError && e.code === "NOT_READY") ? d.chatNeedsApproval
-        : (e instanceof ApiError && e.code === "QUOTA_EXHAUSTED") ? d.quotaStop
-        : (e instanceof ApiError ? e.message : t().state.error);
-      btn.disabled = false; input.disabled = false;
-    }
-  });
 }
 
 const JOB_STATUS = { QUEUE_ADMITTED: { ar: "في الطابور", en: "Queued" }, RUNNING: { ar: "شغال", en: "Running" }, SUCCEEDED: { ar: "خلص", en: "Done" }, FAILED: { ar: "فشل", en: "Failed" }, CANCELLED: { ar: "متلغي", en: "Cancelled" } };
@@ -627,107 +481,27 @@ async function vWork(main) {
     }
     const tasks = tr.data?.tasks ?? [];
     host.appendChild(el(`<section class="panel"><div class="panel-head"><h2>${esc(d.taskTitle)}</h2><span class="hint">${tasks.length}</span></div>
-      <button id="nt-toggle">${esc(d.addTask)}</button>
-      <form id="nt-form" hidden style="margin-top:10px;">
-        <label class="mono">${esc(d.taskName)}</label><input id="nt-title" required maxlength="300">
-        <label class="mono">${esc(d.taskDesc)}</label><textarea id="nt-desc" rows="2" maxlength="4000"></textarea>
-        <div class="grid col2"><div><label class="mono">${esc(d.taskPrio)}</label><input id="nt-prio" type="number" min="0" max="100" value="50"></div>
-        <div><label class="mono">${esc(d.taskDue)}</label><input id="nt-due" type="date"></div></div>
-        <button class="primary" type="submit">${esc(t().common.save)}</button> <span class="dimtext" id="nt-msg" role="status"></span>
-      </form>
-      <div id="task-list" style="margin-top:10px;">
-      ${tr.error ? stateBox("error", tr.error) : tasks.length === 0 ? `<p class="empty">${esc(t().state.empty)}</p>` : `<ul class="list">${tasks.map((k) => `<li><a class="grow rowlink" href="#/task/${encodeURIComponent(pid + "|" + k.id)}"><strong>${esc(k.title)}</strong></a>${taskPill(k.status)}</li>`).join("")}</ul>`}
-      </div></section>`));
-    const ntForm = host.querySelector("#nt-form");
-    host.querySelector("#nt-toggle").addEventListener("click", () => { ntForm.hidden = !ntForm.hidden; });
-    ntForm.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const msg = host.querySelector("#nt-msg");
-      const due = host.querySelector("#nt-due").value;
-      const r2 = await load(() => api.createTask(pid, {
-        title: host.querySelector("#nt-title").value,
-        description: host.querySelector("#nt-desc").value || undefined,
-        priority: Number(host.querySelector("#nt-prio").value),
-        ...(due ? { dueAt: new Date(due + "T00:00:00Z").toISOString() } : {})
-      }));
-      if (r2.error) msg.textContent = r2.error; else { msg.textContent = t().common.saved; setTimeout(() => showAll(pid), 500); }
-    });
+      ${tr.error ? stateBox("error", tr.error) : tasks.length === 0 ? `<p class="empty">${esc(t().state.empty)}</p>` : `<ul class="list">${tasks.map((k) => `<li><a class="grow rowlink" href="#/task/${encodeURIComponent(pid + "|" + k.id)}"><strong>${esc(k.title)}</strong></a>${taskPill(k.status)}</li>`).join("")}</ul>`}</section>`));
   }
   sel.querySelector("select").addEventListener("change", (ev) => showAll(ev.target.value));
   await showAll(r.data.projects[0].id);
 }
 
-const TASK_NEXT = {
-  DRAFT: ["READY", "CANCELLED"], READY: ["ASSIGNED", "CANCELLED"],
-  ASSIGNED: ["IN_PROGRESS", "READY", "BLOCKED", "CANCELLED"],
-  IN_PROGRESS: ["BLOCKED", "QA_PENDING", "FAILED", "CANCELLED"],
-  BLOCKED: ["READY", "ASSIGNED", "CANCELLED"],
-  QA_PENDING: ["IN_PROGRESS", "SECURITY_PENDING", "APPROVAL_PENDING", "FAILED"],
-  SECURITY_PENDING: ["IN_PROGRESS", "APPROVAL_PENDING", "FAILED"],
-  APPROVAL_PENDING: ["IN_PROGRESS", "COMPLETED", "FAILED"],
-  COMPLETED: [], FAILED: [], CANCELLED: []
-};
-
 async function vTaskDetail(main, param) {
   const d = t().task;
   const [pid, tid] = String(param ?? "").split("|");
   const back = `<a class="back" href="#/work">${icon("work")}<span>${esc(d.back)}</span></a>`;
-  const [tr, pr, mr, ar] = await Promise.all([load(() => api.tasks(pid)), load(() => api.projects()), load(() => api.members()), load(() => api.agents())]);
+  const [tr, pr] = await Promise.all([load(() => api.tasks(pid)), load(() => api.projects())]);
   if (tr.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", tr.error))); return; }
   const task = (tr.data.tasks ?? []).find((k) => k.id === tid);
   if (!task) { main.innerHTML = back; main.appendChild(el(stateBox("info", t().state.empty))); return; }
   const proj = (pr.data?.projects ?? []).find((p) => p.id === pid);
-  const people = (mr.data?.members ?? []).map((m2) => ({ id: m2.humanIdentityId, actorType: "HUMAN", name: m2.name }));
-  const agents = (ar.data?.agents ?? []).filter((a) => a.status === "ACTIVE").map((a) => ({ id: a.id, actorType: "AGENT", name: a.name }));
-  const targets = [...people, ...agents];
-  const nameOf = {}; for (const tg of targets) nameOf[tg.id] = tg.name;
-  const assignments = (task.assignments ?? []);
-  const nexts = TASK_NEXT[task.status] ?? [];
-  const finished = task.status === "COMPLETED" || task.status === "CANCELLED" || task.status === "FAILED";
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(task.title)}</h1><p class="sub">${esc(proj?.name ?? pid)}</p></div>
     <div class="grid col2">
-      <section class="panel"><div class="panel-head"><h2>${esc(d.status)}</h2></div>
-        <div style="margin-bottom:10px;">${taskPill(task.status)}</div>
-        ${nexts.length === 0 ? "" : `<div class="row" style="gap:8px;flex-wrap:wrap;">${nexts.map((s) => `<button data-st="${s}" class="${s === "CANCELLED" ? "" : ""}">${esc(t().taskStatus[s] ?? s)}</button>`).join("")}</div>`}
-        <div class="dimtext" id="td-msg" role="status"></div></section>
-      <section class="panel"><div class="panel-head"><h2>${esc(d.assignees)}</h2></div>
-        ${assignments.length === 0 ? `<p class="empty">${esc(d.noAssignees)}</p>` : `<ul class="list">${assignments.map((a) => `<li><span class="grow">${esc(nameOf[a.identityId] ?? a.identityId)}</span><span class="mono small">${esc(a.actorType)}</span><button data-un="${esc(a.identityId)}">${esc(d.unassign)}</button></li>`).join("")}</ul>`}
-        ${finished || targets.length === 0 ? "" : `<div class="row" style="gap:8px;margin-top:8px;"><select id="td-who" class="grow">${targets.map((tg) => `<option value="${esc(tg.id)}|${tg.actorType}">${esc(tg.name)} (${tg.actorType === "AGENT" ? esc(d.agentKind) : esc(d.humanKind)})</option>`).join("")}</select><button id="td-assign">${esc(d.assign)}</button></div>`}
-      </section>
-    </div>
-    ${finished ? "" : `<section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(t().common.edit)}</h2></div>
-      <form id="td-form">
-        <label class="mono">${esc(t().work.taskName)}</label><input id="td-title" required maxlength="300" value="${esc(task.title ?? "")}">
-        <label class="mono">${esc(t().work.taskDesc)}</label><textarea id="td-desc" rows="3" maxlength="4000">${esc(task.description ?? "")}</textarea>
-        <label class="mono">${esc(t().work.taskPrio)}</label><input id="td-prio" type="number" min="0" max="100" value="${task.priority ?? 50}">
-        <button class="primary" type="submit">${esc(t().common.save)}</button>
-      </form></section>`}`;
-  const msg = main.querySelector("#td-msg");
-  main.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", async () => {
-    b.disabled = true;
-    const r = await load(() => api.taskStatus(tid, b.dataset.st));
-    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vTaskDetail(main, param);
-  }));
-  main.querySelectorAll("[data-un]").forEach((b) => b.addEventListener("click", async () => {
-    b.disabled = true;
-    const r = await load(() => api.unassignTask(tid, b.dataset.un));
-    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vTaskDetail(main, param);
-  }));
-  main.querySelector("#td-assign")?.addEventListener("click", async () => {
-    const [identityId, actorType] = main.querySelector("#td-who").value.split("|");
-    const r = await load(() => api.assignTask(tid, identityId, actorType));
-    if (r.error) msg.textContent = r.error; else vTaskDetail(main, param);
-  });
-  main.querySelector("#td-form")?.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const r = await load(() => api.updateTask(tid, {
-      title: main.querySelector("#td-title").value,
-      description: main.querySelector("#td-desc").value || null,
-      priority: Number(main.querySelector("#td-prio").value)
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vTaskDetail(main, param), 500); }
-  });
+      <section class="panel"><div class="panel-head"><h2>${esc(d.status)}</h2></div>${taskPill(task.status)}</section>
+      <section class="panel"><div class="panel-head"><h2>${esc(d.history)}</h2></div><p class="empty">${esc(d.noHistory)}</p></section>
+    </div>`;
 }
 
 const LEAD_PILL = { NEW: "info", CONTACTED: "warn", QUALIFIED: "warn", CONVERTED: "ok", LOST: "bad" };
@@ -760,52 +534,6 @@ async function vCrm(main) {
     <div class="kpi"><div class="kpi-n">${conv}</div><div class="kpi-l">${esc(d.convK)}</div></div>
     <div class="kpi"><div class="kpi-n">${cr.error ? "-" : clients.length}</div><div class="kpi-l">${esc(t().customer.clientKind)}</div></div>
   </div>`));
-  const formPanel = el(`<section class="panel" style="margin-bottom:14px;"><div class="row" style="gap:8px;">
-    <button id="cf-lead">${esc(d.addLead)}</button><button id="cf-client">${esc(d.addClient)}</button><span class="dimtext" id="cf-msg" role="status"></span></div>
-    <form id="cf-lead-form" hidden style="margin-top:10px;">
-      <label class="mono">${esc(d.leadName)}</label><input id="cl-name" required maxlength="200">
-      <div class="grid col2"><div><label class="mono">${esc(d.channel)}</label><select id="cl-channel">${Object.keys(t().chan).map((c) => `<option value="${c}">${esc(t().chan[c])}</option>`).join("")}</select></div>
-      <div><label class="mono">${esc(d.source)}</label><input id="cl-source" maxlength="200"></div></div>
-      <div class="grid col2"><div><label class="mono">${esc(d.phone)}</label><input id="cl-phone" maxlength="40" dir="ltr"></div>
-      <div><label class="mono">${esc(d.email)}</label><input id="cl-email" type="email" maxlength="320" dir="ltr"></div></div>
-      <button class="primary" type="submit">${esc(t().common.save)}</button>
-    </form>
-    <form id="cf-client-form" hidden style="margin-top:10px;">
-      <label class="mono">${esc(d.clientName)}</label><input id="cc-name" required maxlength="200">
-      <div class="grid col2"><div><label class="mono">${esc(d.phone)}</label><input id="cc-phone" maxlength="40" dir="ltr"></div>
-      <div><label class="mono">${esc(d.email)}</label><input id="cc-email" type="email" maxlength="320" dir="ltr"></div></div>
-      <label class="mono">${esc(t().customer.country)}</label><input id="cc-country" maxlength="2" dir="ltr" placeholder="EG">
-      <button class="primary" type="submit">${esc(t().common.save)}</button>
-    </form></section>`);
-  main.appendChild(formPanel);
-  const msg = formPanel.querySelector("#cf-msg");
-  const leadForm = formPanel.querySelector("#cf-lead-form");
-  const clientForm = formPanel.querySelector("#cf-client-form");
-  formPanel.querySelector("#cf-lead").addEventListener("click", () => { leadForm.hidden = !leadForm.hidden; clientForm.hidden = true; });
-  formPanel.querySelector("#cf-client").addEventListener("click", () => { clientForm.hidden = !clientForm.hidden; leadForm.hidden = true; });
-  leadForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    msg.textContent = "";
-    const r = await load(() => api.createLead({
-      clientName: formPanel.querySelector("#cl-name").value,
-      channel: formPanel.querySelector("#cl-channel").value,
-      source: formPanel.querySelector("#cl-source").value || undefined,
-      phone: formPanel.querySelector("#cl-phone").value || undefined,
-      email: formPanel.querySelector("#cl-email").value || undefined
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCrm(main), 500); }
-  });
-  clientForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    msg.textContent = "";
-    const r = await load(() => api.createClient({
-      name: formPanel.querySelector("#cc-name").value,
-      phone: formPanel.querySelector("#cc-phone").value || undefined,
-      email: formPanel.querySelector("#cc-email").value || undefined,
-      countryCode: formPanel.querySelector("#cc-country").value || undefined
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCrm(main), 500); }
-  });
   if (leads.length === 0) { main.appendChild(el(stateBox("info", t().state.empty))); return; }
   main.appendChild(el(`<section class="panel"><div class="panel-head"><h2>${esc(d.title)}</h2></div>
     <table><thead><tr><th>${esc(d.name)}</th><th>${esc(d.channel)}</th><th>${esc(d.status)}</th><th></th></tr></thead>
@@ -833,136 +561,15 @@ async function vCustomerDetail(main, id) {
         </dl></section>
       <section class="panel"><div class="panel-head"><h2>${esc(d.projects)}</h2><span class="hint">${projects.length}</span></div>
         ${projects.length === 0 ? `<p class="empty">${esc(d.noProjects)}</p>` : `<ul class="list">${projects.map((p) => `<li><a class="grow rowlink" href="#/project/${encodeURIComponent(p.id)}"><strong>${esc(p.name)}</strong><span class="meta">${esc(serviceL(p.serviceCategory))}</span></a>${projectPill(p.status)}</li>`).join("")}</ul>`}</section>
-    </div>
-    <section class="panel" style="margin-top:14px;"><div class="panel-head"><h2>${esc(t().common.actions)}</h2></div><div id="cust-actions"></div></section>`;
-  const act = main.querySelector("#cust-actions");
-  if (lead) renderLeadActions(main, act, lead);
-  else renderClientEdit(main, act, client);
-}
-
-const LEAD_NEXT = { NEW: ["REVIEWING", "CONTACTED", "DISQUALIFIED"], REVIEWING: ["NEW", "CONTACTED", "DISQUALIFIED"], CONTACTED: ["QUALIFIED", "DISQUALIFIED"], QUALIFIED: ["DISQUALIFIED"], DISQUALIFIED: ["NEW"], CONVERTED: [] };
-
-function renderLeadActions(main, act, lead) {
-  const d = t().customer;
-  const nexts = LEAD_NEXT[lead.status] ?? [];
-  act.innerHTML = `
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      ${nexts.map((s) => `<button data-st="${s}">${esc(t().leadStatus[s] ?? s)}</button>`).join("")}
-      ${lead.status !== "CONVERTED" && lead.status !== "DISQUALIFIED" ? `<button class="primary" id="la-convert">${esc(d.convert)}</button>` : ""}
-      <button id="la-edit">${esc(t().common.edit)}</button>
-      <span class="dimtext" id="la-msg" role="status"></span>
-    </div>
-    <form id="la-note"><label class="mono">${esc(d.addNote)}</label>
-      <div class="row" style="gap:8px;"><input class="grow" id="la-note-text" maxlength="4000" placeholder="${esc(d.notePh)}"><button type="submit">${esc(t().common.save)}</button></div>
-    </form>
-    <form id="la-edit-form" hidden style="margin-top:10px;">
-      <label class="mono">${esc(t().crm.leadName)}</label><input id="le-name" required maxlength="200">
-      <div class="grid col2"><div><label class="mono">${esc(t().crm.phone)}</label><input id="le-phone" maxlength="40" dir="ltr"></div>
-      <div><label class="mono">${esc(t().crm.email)}</label><input id="le-email" type="email" maxlength="320" dir="ltr"></div></div>
-      <label class="mono">${esc(t().crm.source)}</label><input id="le-source" maxlength="200">
-      <button class="primary" type="submit">${esc(t().common.save)}</button>
-    </form>`;
-  const msg = act.querySelector("#la-msg");
-  act.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", async () => {
-    b.disabled = true;
-    const r = await load(() => api.leadStatus(lead.id, b.dataset.st));
-    if (r.error) { msg.textContent = r.error; b.disabled = false; } else vCustomerDetail(main, lead.id);
-  }));
-  act.querySelector("#la-convert")?.addEventListener("click", async (ev) => {
-    if (!confirm(d.convertQ)) return;
-    ev.target.disabled = true;
-    const r = await load(() => api.leadConvert(lead.id));
-    if (r.error) { msg.textContent = r.error; ev.target.disabled = false; } else { msg.textContent = t().crm.converted; setTimeout(() => vCustomerDetail(main, lead.id), 600); }
-  });
-  act.querySelector("#la-note").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const inp = act.querySelector("#la-note-text");
-    if (!inp.value.trim()) return;
-    const r = await load(() => api.leadNote(lead.id, inp.value.trim()));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; inp.value = ""; }
-  });
-  const editForm = act.querySelector("#la-edit-form");
-  act.querySelector("#la-edit").addEventListener("click", async () => {
-    if (!editForm.hidden) { editForm.hidden = true; return; }
-    const r = await load(() => api.lead(lead.id));
-    if (r.error) { msg.textContent = r.error; return; }
-    editForm.querySelector("#le-name").value = r.data.clientName ?? "";
-    editForm.querySelector("#le-phone").value = r.data.phone ?? "";
-    editForm.querySelector("#le-email").value = r.data.email ?? "";
-    editForm.querySelector("#le-source").value = r.data.source ?? "";
-    editForm.hidden = false;
-  });
-  editForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const r = await load(() => api.updateLead(lead.id, {
-      clientName: editForm.querySelector("#le-name").value,
-      phone: editForm.querySelector("#le-phone").value || null,
-      email: editForm.querySelector("#le-email").value || null,
-      source: editForm.querySelector("#le-source").value || null
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCustomerDetail(main, lead.id), 500); }
-  });
-}
-
-function renderClientEdit(main, act, client) {
-  const d = t().customer;
-  act.innerHTML = `
-    <div class="row" style="gap:8px;margin-bottom:12px;"><button id="ce-toggle">${esc(t().common.edit)}</button><span class="dimtext" id="ce-msg" role="status"></span></div>
-    <form id="ce-form" hidden>
-      <label class="mono">${esc(t().crm.clientName)}</label><input id="ce-name" required maxlength="200" value="${esc(client.name ?? "")}">
-      <label class="mono">${esc(d.legalName)}</label><input id="ce-legal" maxlength="300" value="${esc(client.legalName ?? "")}">
-      <div class="grid col2"><div><label class="mono">${esc(t().crm.phone)}</label><input id="ce-phone" maxlength="40" dir="ltr" value="${esc(client.phone ?? "")}"></div>
-      <div><label class="mono">${esc(t().crm.email)}</label><input id="ce-email" type="email" maxlength="320" dir="ltr" value="${esc(client.email ?? "")}"></div></div>
-      <label class="mono">${esc(d.country)}</label><input id="ce-country" maxlength="2" dir="ltr" value="${esc(client.countryCode ?? "")}">
-      <button class="primary" type="submit">${esc(t().common.save)}</button>
-    </form>`;
-  const msg = act.querySelector("#ce-msg");
-  const form = act.querySelector("#ce-form");
-  act.querySelector("#ce-toggle").addEventListener("click", () => { form.hidden = !form.hidden; });
-  form.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const r = await load(() => api.updateClient(client.id, {
-      name: form.querySelector("#ce-name").value,
-      legalName: form.querySelector("#ce-legal").value || null,
-      phone: form.querySelector("#ce-phone").value || null,
-      email: form.querySelector("#ce-email").value || null,
-      countryCode: form.querySelector("#ce-country").value || null
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vCustomerDetail(main, client.id), 500); }
-  });
+    </div>`;
 }
 
 async function vProjects(main) {
   const d = t().projects;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(t().common.status)}</p></div>`;
-  const [r, cr] = await Promise.all([load(() => api.projects()), load(() => api.clients())]);
+  const r = await load(() => api.projects());
   if (r.error) { main.appendChild(el(stateBox("error", r.error))); return; }
   const list = r.data.projects ?? [];
-  const clients = cr.data?.clients ?? [];
-  const addPanel = el(`<section class="panel" style="margin-bottom:14px;"><div class="row" style="gap:8px;">
-    <button id="np-toggle">${esc(d.addProject)}</button><span class="dimtext" id="np-msg" role="status"></span></div>
-    <form id="np-form" hidden style="margin-top:10px;">
-      <label class="mono">${esc(d.projName)}</label><input id="np-name" required maxlength="200">
-      <label class="mono">${esc(d.client)}</label><select id="np-client" required>${clients.length === 0 ? `<option value="" disabled selected>${esc(t().state.empty)}</option>` : clients.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
-      <div class="grid col2"><div><label class="mono">${esc(d.service)}</label><select id="np-service">${["WEBSITE_DEVELOPMENT", "ECOMMERCE_DEVELOPMENT", "WEBSITE_ENHANCEMENT"].map((s) => `<option value="${s}">${esc(serviceL(s))}</option>`).join("")}</select></div>
-      <div><label class="mono">${esc(d.infra)}</label><select id="np-infra">${["CLIENT_OWNED", "STUDIO_ARRANGED_CLIENT_PAID", "STUDIO_MANAGED_CONTRACTED"].map((s) => `<option value="${s}">${esc(t().infra[s] ?? s)}</option>`).join("")}</select></div></div>
-      <button class="primary" type="submit" ${clients.length === 0 ? "disabled" : ""}>${esc(t().common.save)}</button>
-      ${clients.length === 0 ? `<p class="dimtext">${esc(d.needClient)}</p>` : ""}
-    </form></section>`);
-  main.appendChild(addPanel);
-  const npForm = addPanel.querySelector("#np-form");
-  addPanel.querySelector("#np-toggle").addEventListener("click", () => { npForm.hidden = !npForm.hidden; });
-  npForm.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const msg = addPanel.querySelector("#np-msg");
-    const r2 = await load(() => api.createProject({
-      name: addPanel.querySelector("#np-name").value,
-      clientId: addPanel.querySelector("#np-client").value,
-      serviceCategory: addPanel.querySelector("#np-service").value,
-      infrastructureArrangement: addPanel.querySelector("#np-infra").value
-    }));
-    if (r2.error) msg.textContent = r2.error; else { msg.textContent = t().common.saved; setTimeout(() => vProjects(main), 500); }
-  });
   if (list.length === 0) { main.appendChild(el(stateBox("info", t().state.empty))); return; }
   main.appendChild(el(`<div class="grid k3">${list.map((p) => `<a class="panel projcard" href="#/project/${encodeURIComponent(p.id)}">
       <div class="row spread"><strong>${esc(p.name)}</strong>${projectPill(p.status)}</div>
@@ -987,14 +594,7 @@ async function vProjectDetail(main, id) {
   const brief = ctx.data?.context?.brief ?? null;
   main.innerHTML = `${back}
     <div class="pagehead"><h1>${esc(p.name)}</h1><p class="sub">${esc(p.client?.name ?? p.clientId ?? "")} · ${esc(serviceL(p.serviceCategory))}</p></div>
-    <div class="row spread" style="margin-bottom:14px;">${projectPill(p.status)}<span><button id="pe-toggle">${esc(t().common.edit)}</button> <a class="cta small" href="#/delivery/${encodeURIComponent(id)}">${icon("files")}<span>${esc(d.delivery)}</span></a></span></div>
-    <section class="panel" id="pe-panel" hidden style="margin-bottom:14px;"><div class="panel-head"><h2>${esc(t().common.edit)}</h2><span class="dimtext" id="pe-msg" role="status"></span></div>
-      <form id="pe-form">
-        <label class="mono">${esc(t().projects.projName)}</label><input id="pe-name" required maxlength="200" value="${esc(p.name ?? "")}">
-        <div class="grid col2"><div><label class="mono">${esc(t().projects.service)}</label><select id="pe-service">${["WEBSITE_DEVELOPMENT", "ECOMMERCE_DEVELOPMENT", "WEBSITE_ENHANCEMENT"].map((s) => `<option value="${s}" ${p.serviceCategory === s ? "selected" : ""}>${esc(serviceL(s))}</option>`).join("")}</select></div>
-        <div><label class="mono">${esc(t().projects.infra)}</label><select id="pe-infra">${["CLIENT_OWNED", "STUDIO_ARRANGED_CLIENT_PAID", "STUDIO_MANAGED_CONTRACTED"].map((s) => `<option value="${s}" ${p.infrastructureArrangement === s ? "selected" : ""}>${esc(t().infra[s] ?? s)}</option>`).join("")}</select></div></div>
-        <button class="primary" type="submit">${esc(t().common.save)}</button>
-      </form></section>
+    <div class="row spread" style="margin-bottom:14px;">${projectPill(p.status)}<a class="cta small" href="#/delivery/${encodeURIComponent(id)}">${icon("files")}<span>${esc(d.delivery)}</span></a></div>
     <div class="grid col2">
       <section class="panel"><div class="panel-head"><h2>${esc(d.brief)}</h2></div>
         ${brief ? `<p class="body">${esc(brief)}</p>` : `<p class="empty">${esc(d.noBrief)}</p>`}</section>
@@ -1007,18 +607,6 @@ async function vProjectDetail(main, id) {
       <section class="panel"><div class="panel-head"><h2>${esc(d.files)}</h2><span class="hint">${files.length}</span></div>
         ${fr.error ? stateBox("error", fr.error) : files.length === 0 ? `<p class="empty">${esc(d.noFiles)}</p>` : `<ul class="list">${files.map((f) => `<li><span class="grow"><strong class="mono">${esc(f.name)}</strong><span class="meta">v${f.version ?? 1} · ${esc(fmtBytes(f.sizeBytes))}</span></span>${f.deliveredAt ? pill("ok", t().delivery.delivered) : pill("info", t().delivery.pending)}</li>`).join("")}</ul>`}</section>
     </div>`;
-  const pePanel = main.querySelector("#pe-panel");
-  main.querySelector("#pe-toggle").addEventListener("click", () => { pePanel.hidden = !pePanel.hidden; });
-  main.querySelector("#pe-form").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const msg = main.querySelector("#pe-msg");
-    const r = await load(() => api.updateProject(id, {
-      name: main.querySelector("#pe-name").value,
-      serviceCategory: main.querySelector("#pe-service").value,
-      infrastructureArrangement: main.querySelector("#pe-infra").value
-    }));
-    if (r.error) msg.textContent = r.error; else { msg.textContent = t().common.saved; setTimeout(() => vProjectDetail(main, id), 500); }
-  });
 }
 
 async function vDelivery(main, param) {
@@ -1175,42 +763,11 @@ async function vQuote(main) {
     } catch (e) { finNotice(main, finError(e)); }
   });
   main.querySelectorAll("button[data-q]").forEach((b) => b.addEventListener("click", async () => {
-    try { await api.finQuoteStatus(b.dataset.q, b.dataset.to); await vQuote(main); }
-    catch (e) {
-      if (e instanceof ApiError && e.code === "APPROVAL_REQUIRED") { showApprovalNeeded(main, b.dataset.q, b.dataset.to); return; }
-      finNotice(main, finError(e));
-    }
+    try { await api.finQuoteStatus(b.dataset.q, b.dataset.to); await vQuote(main); } catch (e) { finNotice(main, finError(e)); }
   }));
   main.querySelectorAll("button[data-mk]").forEach((b) => b.addEventListener("click", async () => {
     try { await api.finCreateInvoice({ quoteId: b.dataset.mk }); location.hash = "#/invoices"; } catch (e) { finNotice(main, finError(e)); }
   }));
-}
-
-/**
- * A quote at or above the founder's threshold needs his recorded approval.
- * One tap here writes both steps (request + decision) and retries the send, so
- * the audit trail still shows the founder approving this exact quote.
- */
-function showApprovalNeeded(main, quoteId, to) {
-  const d = t().fin;
-  let box = main.querySelector("#fin-approval");
-  if (!box) { box = el(`<div id="fin-approval" class="notice" role="alert"></div>`); main.prepend(box); }
-  box.innerHTML = `<div>${esc(d.approvalNeeded)}</div>
-    <div class="row" style="gap:8px;margin-top:10px;"><button class="primary" id="ap-confirm">${esc(d.approvalConfirm)}</button><span class="dimtext" id="ap-msg" role="status"></span></div>`;
-  box.querySelector("#ap-confirm").addEventListener("click", async (ev) => {
-    ev.target.disabled = true;
-    const msg = box.querySelector("#ap-msg");
-    try {
-      const req = await api.finQuoteApprovalRequest(quoteId);
-      if (!req.requestId) { await api.finQuoteStatus(quoteId, to); await vQuote(main); return; }
-      await api.decide(req.requestId, true, d.approvalReason);
-      await api.finQuoteStatus(quoteId, to);
-      await vQuote(main);
-    } catch (e) {
-      msg.textContent = finError(e);
-      ev.target.disabled = false;
-    }
-  });
 }
 
 async function vInvoices(main) {
@@ -1315,31 +872,6 @@ async function vInbox(main) {
         <div class="msg" role="status"></div></section>`);
       const actions = card.querySelector(".actions");
       if (c.status === "DRAFT") {
-        const eb = el(`<button>${esc(t().common.edit)}</button>`);
-        eb.addEventListener("click", () => {
-          card.querySelector("details.body").insertAdjacentHTML("afterend", `<form class="comm-edit" style="margin-top:10px;">
-            <label class="mono">${esc(d.subjectLbl)}</label><input class="ce-subject" maxlength="300" value="${esc(c.subject)}">
-            <label class="mono">${esc(d.bodyLbl)}</label><textarea class="ce-body" rows="6" maxlength="8000">${esc(c.body)}</textarea>
-            <button class="primary" type="submit">${esc(t().common.save)}</button></form>`);
-          const form = card.querySelector(".comm-edit");
-          form.addEventListener("submit", async (ev) => {
-            ev.preventDefault();
-            const note = card.querySelector(".msg");
-            const btn = form.querySelector("button[type=submit]");
-            btn.disabled = true;
-            try {
-              await api.updateComm(c.id, { subject: form.querySelector(".ce-subject").value, body: form.querySelector(".ce-body").value });
-              note.textContent = t().common.saved;
-              setTimeout(render, 600);
-            } catch (e) {
-              note.textContent = (e instanceof ApiError && e.code === "NO_PROJECT") ? d.noProjectDraft
-                : (e instanceof ApiError ? e.message : t().state.error);
-              btn.disabled = false;
-            }
-          });
-          eb.disabled = true;
-        });
-        actions.appendChild(eb);
         const b = el(`<button class="primary">${esc(d.submit)}</button>`);
         b.addEventListener("click", async () => {
           b.disabled = true;
@@ -1448,7 +980,7 @@ async function vSettings(main) {
   const d = t().settings, ss = t().settingsSub;
   main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(ss.profile)} · ${esc(ss.security)} · ${esc(ss.integrations)}</p></div>`;
   const subnav = el(`<div class="subnav">${[
-    ["profile", ss.profile], ["studio", ss.studio], ["controls", ss.controls], ["team", ss.team], ["notifications", ss.notifications], ["security", ss.security], ["integrations", ss.integrations], ["data", ss.data]
+    ["profile", ss.profile], ["studio", ss.studio], ["team", ss.team], ["notifications", ss.notifications], ["security", ss.security], ["integrations", ss.integrations], ["data", ss.data]
   ].map(([k, l], i) => `<button class="subnav-item ${i === 0 ? "on" : ""}" data-sec="${k}">${esc(l)}</button>`).join("")}</div>`);
   main.appendChild(subnav);
   const host = el("<div></div>");
@@ -1479,39 +1011,7 @@ async function vSettings(main) {
       <p class="body">${esc(t().files.empty)}</p>
       <a class="cta small" href="#/files" style="margin-top:12px;">${icon("files")}<span>${esc(t().nav.files)}</span></a></section>`
   };
-  async function showControls() {
-    const c = t().controls;
-    host.innerHTML = `<section class="panel"><div class="panel-head"><h2>${esc(c.title)}</h2></div>
-      <p class="body">${esc(c.note)}</p><div id="ctl-body">${stateBox("info", t().state.loading)}</div></section>`;
-    const body = host.querySelector("#ctl-body");
-    const r = await load(() => api.controls());
-    if (r.error) { body.innerHTML = stateBox("error", r.error); return; }
-    const v = r.data;
-    body.innerHTML = `
-      <label class="field" style="margin-top:12px;"><span>${esc(c.cap)}</span><input id="ctl-cap" type="number" min="0" max="100000" inputmode="numeric" value="${v.dailyAiCalls ?? ""}" placeholder="1400"></label>
-      <p class="dimtext" style="margin:6px 0 0;">${esc(c.capHint)}</p>
-      <label class="field" style="margin-top:14px;"><span>${esc(c.threshold)}</span><input id="ctl-threshold" type="number" min="0" max="100000000" inputmode="numeric" value="${v.approvalThresholdMinor === null ? "" : Math.round(v.approvalThresholdMinor / 100)}" placeholder="0"></label>
-      <p class="dimtext" style="margin:6px 0 0;">${esc(c.thresholdHint)}</p>
-      <div class="row" style="gap:8px;margin-top:14px;"><button class="primary" id="ctl-save">${esc(c.save)}</button><span class="dimtext" id="ctl-msg" role="status"></span></div>
-      ${v.version ? `<p class="dimtext mono" style="margin-top:10px;">${esc(c.version)} ${v.version} · ${fmtDate(v.updatedAt)}</p>` : ""}`;
-    body.querySelector("#ctl-save").addEventListener("click", async (ev) => {
-      ev.target.disabled = true;
-      const msg = body.querySelector("#ctl-msg");
-      try {
-        await api.saveControls({
-          dailyAiCalls: body.querySelector("#ctl-cap").value,
-          approvalThreshold: body.querySelector("#ctl-threshold").value
-        });
-        msg.textContent = c.saved;
-        setTimeout(() => show("controls"), 700);
-      } catch (e) {
-        msg.textContent = e instanceof ApiError ? e.message : t().state.error;
-        ev.target.disabled = false;
-      }
-    });
-  }
   function show(k) {
-    if (k === "controls") { showControls(); return; }
     host.innerHTML = sections[k];
     if (k === "profile") {
       host.querySelector("#lang")?.addEventListener("change", async (ev) => { setLang(ev.target.value); await render(); });
@@ -1528,7 +1028,71 @@ async function vSettings(main) {
 }
 
 // Route table: sidebar screens plus their detail and sub-screens.
-const ROUTES = { dashboard: vDash, team: vTeam, agent: vAgentDetail, work: vWork, task: vTaskDetail, crm: vCrm, customer: vCustomerDetail, projects: vProjects, project: vProjectDetail, delivery: vDelivery, approvals: vApprovals, approval: vApprovalDetail, finance: vFinance, quote: vQuote, invoices: vInvoices, analytics: vAnalytics, inbox: vInbox, notifications: vNotifications, files: vFiles, activity: vActivity, integrations: vIntegrations, settings: vSettings, profile: vProfile };
+
+// ---- Site enquiries: the chat that starts on the studio contact page.
+// The founder reads it here and replies; the reply lands in the visitor's
+// thread on the site within a few seconds, with no reload on their side.
+async function vEnquiries(main) {
+  const d = t().enquiries;
+  main.innerHTML = `<div class="pagehead"><h1>${esc(d.title)}</h1><p class="sub">${esc(d.sub)}</p></div>`;
+  const r = await load(() => api.siteChats());
+  if (r.error) { main.appendChild(el(stateBox("error", r.error))); return; }
+  const list = r.data.sessions ?? [];
+  if (list.length === 0) { main.appendChild(el(stateBox("info", d.empty))); return; }
+  const unread = list.filter((x) => x.unread > 0).length;
+  main.appendChild(el(`<div class="grid k3">
+    <div class="kpi"><div class="kpi-n">${list.length}</div><div class="kpi-l">${esc(d.title)}</div></div>
+    <div class="kpi"><div class="kpi-n">${unread}</div><div class="kpi-l">${esc(d.preview)}</div></div>
+  </div>`));
+  main.appendChild(el(`<section class="panel"><div class="panel-head"><h2>${esc(d.title)}</h2><span class="hint">${list.length}</span></div>
+    <table><thead><tr><th>${esc(d.visitor)}</th><th>${esc(d.contact)}</th><th>${esc(d.preview)}</th><th>${esc(d.time)}</th><th></th></tr></thead>
+    <tbody>${list.map((x) => `<tr>
+      <td><a href="#/enquiry/${encodeURIComponent(x.id)}">${esc(x.name)}</a>${x.unread > 0 ? ` <span class="tag">${x.unread}</span>` : ""}</td>
+      <td class="mono" dir="ltr">${esc(x.contactValue ?? "-")}</td>
+      <td class="clip">${esc((x.preview && x.preview.body ? x.preview.body : "").slice(0, 70))}</td>
+      <td class="mono small">${esc(fmtDate(x.lastMessageAt))}</td>
+      <td class="end"><a class="rowlink" href="#/enquiry/${encodeURIComponent(x.id)}">${esc(t().common.open)}</a></td>
+    </tr>`).join("")}</tbody></table></section>`));
+}
+
+async function vEnquiryDetail(main, id) {
+  const d = t().enquiries;
+  const back = `<a class="back" href="#/enquiries">${icon("enquiries")}<span>${esc(d.back)}</span></a>`;
+  const r = await load(() => api.siteChat(id));
+  if (r.error) { main.innerHTML = back; main.appendChild(el(stateBox("error", r.error))); return; }
+  const s = r.data.session;
+  const msgs = r.data.messages ?? [];
+  main.innerHTML = `${back}
+    <div class="pagehead"><h1>${esc(s.name)}</h1><p class="sub" dir="ltr">${esc(s.contactValue ?? "-")} · ${esc(d.start)} ${esc(fmtDate(s.createdAt))}</p></div>
+    <section class="panel">
+      <div class="panel-head"><h2>${esc(d.thread)}</h2><span class="hint">${msgs.length}</span></div>
+      <div class="chat-thread" id="chat-thread">${msgs.map((m) => `<div class="chat-bubble ${m.author === "STUDIO" ? "studio" : "visitor"}"><p>${esc(m.body)}</p><span class="chat-time">${esc(fmtDate(m.createdAt))}</span></div>`).join("")}</div>
+      <form id="chat-reply-form" class="chat-reply">
+        <textarea id="chat-reply-text" rows="2" maxlength="2000" placeholder="${esc(d.replyPh)}"></textarea>
+        <button class="cta small" type="submit">${esc(d.reply)}</button>
+      </form>
+      <p id="chat-reply-status" class="hint" role="status" aria-live="polite"></p>
+    </section>`;
+  const thread = main.querySelector("#chat-thread");
+  if (thread) thread.scrollTop = thread.scrollHeight;
+  const form = main.querySelector("#chat-reply-form");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const box = main.querySelector("#chat-reply-text");
+    const status = main.querySelector("#chat-reply-status");
+    const text = box.value.trim();
+    if (!text) return;
+    status.textContent = "";
+    try {
+      await api.siteChatReply(id, text);
+      await vEnquiryDetail(main, id);
+    } catch (e) {
+      status.textContent = d.failed;
+    }
+  });
+}
+
+const ROUTES = { dashboard: vDash, team: vTeam, agent: vAgentDetail, work: vWork, task: vTaskDetail, crm: vCrm, customer: vCustomerDetail, enquiries: vEnquiries, enquiry: vEnquiryDetail, projects: vProjects, project: vProjectDetail, delivery: vDelivery, approvals: vApprovals, approval: vApprovalDetail, finance: vFinance, quote: vQuote, invoices: vInvoices, analytics: vAnalytics, inbox: vInbox, notifications: vNotifications, files: vFiles, activity: vActivity, integrations: vIntegrations, settings: vSettings, profile: vProfile };
 
 window.addEventListener("hashchange", render);
 await render();

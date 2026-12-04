@@ -208,14 +208,14 @@ button:disabled:hover{ background:var(--c-50); border-color:var(--c-50); color:v
 .tscroll table{ min-width:560px; }
 .inline-form td{ background:var(--card-2); }
 
-/* agent chat (step 6) */
-.chatthread{ display:grid; gap:10px; max-height:340px; overflow-y:auto; padding:2px 2px 4px; }
-.chatmsg{ display:grid; gap:4px; max-width:92%; }
-.chatmsg.me{ justify-self:end; text-align:end; }
-.chatmsg.ai{ justify-self:start; }
-.chatbubble{ padding:10px 13px; border-radius:14px; font-size:.9rem; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
-.chatmsg.me .chatbubble{ background:var(--c-50); color:var(--c-900); border-end-end-radius:4px; }
-.chatmsg.ai .chatbubble{ background:var(--c-800); border:1px solid var(--line); color:var(--c-50); border-end-start-radius:4px; }
-.chatmeta{ font-size:.66rem; color:var(--faint); letter-spacing:.04em; }
-.runbox summary{ cursor:pointer; color:var(--c-100); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; padding:6px 0; }
-.runbox[open] summary{ margin-bottom:8px; }
+/* Site enquiries: the visitor thread, read and answered from the dashboard. */
+.clip{ max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-thread{ display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow-y:auto; padding:4px 2px 6px; }
+.chat-bubble{ max-width:78%; padding:11px 15px; border:1px solid var(--line); border-radius:14px; background:var(--card-2); }
+.chat-bubble p{ margin:0; white-space:pre-wrap; word-break:break-word; }
+.chat-bubble.visitor{ align-self:flex-start; }
+.chat-bubble.studio{ align-self:flex-end; background:var(--c-300); border-color:var(--c-300); color:var(--c-50); }
+.chat-time{ display:block; margin-top:6px; font-size:11px; opacity:.66; font-family:var(--font-mono); }
+.chat-reply{ display:flex; gap:10px; align-items:flex-end; margin-top:16px; }
+.chat-reply textarea{ flex:1 1 auto; min-width:0; }
+.chat-reply .cta{ flex:0 0 auto; }
